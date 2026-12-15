@@ -1,0 +1,28 @@
+[
+  {
+    "file": "reports/2026-12-15_vayne_top_rylai.md",
+    "champion": "Vayne",
+    "date": "2026-12-15",
+    "patch": "16.24.1",
+    "title": "베인 탑 · 죽음불꽃 손길 + E 선마, 라일라이 카이팅",
+    "findings": [
+      {"verdict": "특정 매치업 한정 추천", "vs": "티모", "axis": "라인전 딜교",
+       "idea": "죽음불꽃 손길 + E 선마로 평→Q평→E 짤짤이 딜교",
+       "number": "레벨 9 기준 20초 딜교 피해 779, 메타 최고 532 대비 +46%",
+       "try": {"tab": "trade", "target": "Teemo", "preset": "ap_mage", "keystone": "deathfire", "order": "EQW", "level": 9}},
+      {"verdict": "특정 매치업 한정 추천", "vs": "가렌형 근접 (돌진·면역 약함)", "axis": "카이팅",
+       "idea": "몰왕 → 라일라이 → 구인수: 데미지 대신 Q마다 둔화",
+       "number": "아이템 3개 기준 둔화 가동률 20% → 77%, 카이팅 여유 +22 → +87 (처치 시간 +53%)",
+       "try": {"tab": "allin", "target": "Garen", "preset": "bruiser", "build": "exp_botrk_rylai", "stage": 3}},
+      {"verdict": "특정 매치업 한정 추천", "vs": "말파이트", "axis": "올인",
+       "idea": "방어력 몰빵을 마법 적중 시 피해로 우회: 구인수 → 마법사의 최후 → 내셔",
+       "number": "처치 시간 2코어 −19%, 4코어 −16%",
+       "try": {"tab": "allin", "target": "Malphite", "preset": "armor_tank", "build": "found_magic_onhit", "stage": 4}},
+      {"verdict": "비추천", "vs": "전체", "axis": "올인",
+       "idea": "리안드리·어둠불꽃 선템",
+       "number": "모든 상대에서 처치 시간 최악 (아이템 3개 +74~117%)",
+       "try": {"tab": "allin", "target": "Olaf", "preset": "bruiser", "build": "exp_liandry_rylai", "stage": 3}}
+    ],
+    "summary": "죽음불꽃 손길은 올인보다 딜교에서 가치가 있고, 라일라이는 데미지를 버리고 카이팅을 사는 아이템입니다."
+  }
+]

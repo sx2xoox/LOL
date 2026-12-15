@@ -8,7 +8,7 @@
 1. **숫자 없이 "더 좋다"고 말하지 않는다.** 모든 판정은 `python3 -m engine` 계산 결과나 통계 사이트 수치로 뒷받침한다.
 2. **출처와 날짜를 남긴다.** 통계(u.gg, lolalytics, op.gg, metasrc), 위키 수치, 유튜브 영상은 URL과 확인 날짜를 리포트 끝에 적는다.
 3. **확인 못 한 건 확인 못 했다고 쓴다.** 상호작용(예: 라일라이가 아이템 화상에도 발동하는지)이 불확실하면 엔진 옵션으로 두 경우를 모두 돌리고, 리포트의 "게임 내 검증 체크리스트"에 넣는다.
-4. **패치를 확인한다.** 작업 시작 시 `python3 scripts/fetch_ddragon.py` 로 최신 데이터를 받는다(네트워크가 막혀 있으면 `data/snapshot/` 의 최신 스냅샷을 쓰고 리포트에 패치 버전을 명시). Data Dragon 버전(예: 16.24.1)과 라이엇 패치 표기(예: 26.24)는 다르다.
+4. **패치를 확인한다.** 작업 시작 시 `python3 scripts/fetch_ddragon.py` 로 최신 데이터를 받는다(네트워크가 막혀 있으면 `data/snapshot/` 의 최신 스냅샷을 쓰고 리포트에 패치 버전을 명시. 클라우드 환경에서 ddragon·위키가 403이면 내장 브라우저의 javascript fetch 로 받을 수 있음). Data Dragon 버전(예: 16.24.1)과 라이엇 패치 표기(예: 26.24)는 다르다.
 5. **메타를 먼저 안다.** 새 빌드를 평가하기 전에 현재 주류 빌드, 승률, 카운터를 먼저 조사해 기준선으로 삼는다.
 
 ## 뉴빌드 발굴 방법 (시너지 사냥)
@@ -29,18 +29,29 @@
 python3 -m engine items                                     # 스냅샷 아이템 / 효과 모델 여부
 python3 -m engine compare builds/vayne.json --target malphite_armor --stages 2,3,4 --breakdown
 python3 -m engine explore builds/vayne.json --target olaf_bruiser --stage 3 --objective balanced --min-novelty 1
+python3 -m engine explore Garen --target Teemo:ap_mage --stage 3            # 빌드 파일 없는 챔피언은 역할군 풀 자동
+python3 -m engine trade --champ Vayne --target Teemo:ap_mage --levels 3,6,9 --orders QWE,EQW   # 라인전 딜교
 python3 -m unittest discover -s tests                       # 테스트
 ```
 
 - 빌드 정의: `builds/<champion>_<role>.json` (메타 빌드는 `tag: meta`, 실험 빌드는 `tag: experimental`)
-- 상대 정의: `targets/<id>.json` (챔피언, 아이템 순서, 보호막 등)
+- 상대 정의: `targets/<id>.json` (챔피언, 아이템 순서, 보호막 등) 또는 `챔피언:유형` (유형은 `targets/presets.json`: armor_tank, mr_tank, bruiser, ap_mage, ad_carry, assassin)
 - 아이템 고유 효과: `data/item_effects.json` (위키 출처 + `verified`)
-- 챔피언 스킬: `engine/kits/<champion>.py` (스킬 모델이 없으면 기본 공격만 계산되므로, 분석 전에 반드시 추가)
+- 챔피언 스킬: `kits/<Champion>.json` (형식 `docs/KITS.md`. 없으면 기본 공격만 계산되므로, 분석 전에 반드시 추가)
+- 빌드 파일이 없는 챔피언: `data/pools.json` 의 역할군 메타·아이템 풀을 자동으로 씀
 - 모델의 가정과 한계: `docs/MODEL.md`
 
 ### 새 챔피언 스킬 모델을 추가할 때
-`engine/kits/vayne.py` 를 본떠 위키(https://wiki.leagueoflegends.com/<Champion>) 수치를 docstring에 출처와 함께 적고,
-`KITS` 에 등록하고, `tests/test_engine.py` 에 스킬 수치 테스트를 추가한다. **피해 분류(basic/spell/proc)를 꼭 적는다.**
+`kits/Vayne.json` 을 본떠 위키(https://wiki.leagueoflegends.com/<Champion>) 수치와 출처를 적고, `tests/test_engine.py` 에 스킬 수치 테스트를 추가한다.
+**피해 분류(basic/spell/proc)를 `spell` 필드로 꼭 적는다.** 선마 후보는 `skill_orders`, 딜교 콤보는 `trade_combos` 에 넣는다.
+
+## 여러 방면으로 판정한다 (처치 속도만 보지 않는다)
+빌드의 **의도**를 먼저 적고, 그 의도에 맞는 지표로 판정한다. 사용자가 강조한 원칙이다.
+- 올인 처치 속도 (`compare`): 버티는 상대
+- 카이팅·둔화 (`compare` 의 둔화 가동률, 카이팅 여유): 걸어서 쫓아오는 근접 상대. 예) 라일라이는 데미지를 버리고 Q마다 둔화
+- 라인전 딜교 (`trade`): 짧은 콤보 피해, 빠진 뒤 피해, 20초 누적. 예) 죽음불꽃 손길 + E 선마로 티모를 평Q평E 딜교
+- 스킬 선마 (`--orders`): 메타 선마와 다른 순서가 특정 매치업에서 나은지
+- 생존 (유효 체력)
 
 ### 새 아이템 효과를 추가할 때
 `data/item_effects.json` 에 key, 수치, source, verified 를 넣고 `engine/sim.py` 에 처리 분기를 추가한다.
@@ -48,5 +59,6 @@ Data Dragon 설명문 수치가 0으로 비어 있으면 위키 수치를 쓴다
 
 ## 리포트 규칙
 
-`reports/YYYY-MM-DD_<champion>_<role>_<idea>.md`, 템플릿은 `reports/TEMPLATE.md`.
+`reports/YYYY-MM-DD_<champion>_<role>_<idea>.md`, 템플릿은 `reports/TEMPLATE.md`. 리포트를 쓰면 `reports/index.json` 에 발견(findings)을 추가한다 (웹 페이지 '발견한 뉴메타'에 표시).
+웹 페이지: `python3 web/build.py` → `web/dist/index.html` (`node web/check.mjs` 로 파이썬·JS 엔진 대조).
 판정은 반드시 다음 중 하나: **채용 추천 / 특정 매치업 한정 추천 / 재미용 / 비추천**. 매치업별로 다를 수 있다.

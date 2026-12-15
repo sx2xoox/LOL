@@ -17,6 +17,8 @@ for t in targets.values():
 presets = json.loads((ROOT / "targets/presets.json").read_text("utf-8")); presets.pop("_about", None)
 pools = json.loads((ROOT / "data/pools.json").read_text("utf-8")); pools.pop("_about", None)
 reports = json.loads((ROOT / "reports/index.json").read_text("utf-8")) if (ROOT / "reports/index.json").exists() else []
+for r in reports:
+    r["md"] = (ROOT / r["file"]).read_text("utf-8")
 out = {"patch": gd.patch, "items": gd.items, "effects": gd.effects, "runes": gd.runes, "champions": gd.champions,
        "kits": kits, "builds": builds, "targets": targets, "presets": presets, "pools": pools, "reports": reports}
 (ROOT / "web/data.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")

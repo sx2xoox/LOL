@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>뉴메타 연구소</title>
-<meta name="claude:search" content="리그오브레전드 빌드를 고르고 상대와 아이템 단계를 바꿔 가며 처치 시간, 카이팅 여유, 둔화 가동률을 비교하는 시뮬레이터 페이지입니다. 아이템 조합을 전부 계산해 비주류 상위 빌드를 찾는 탐색기와 탑 베인 라일라이·죽음불꽃 손길 빌드 분석 리포트가 함께 있습니다. 어두운 바탕에 은색과 진홍색 막대 그래프로 보여 줍니다. 빌드 계산기, 데미지 계산기, 메타 분석이라고도 부릅니다.">
+<meta name="claude:search" content="리그오브레전드 전 챔피언을 골라 상식 밖의 빌드를 메타와 비교하는 뉴메타 연구 페이지입니다. 올인 처치 시간, 라인전 짧은 딜교와 20초 누적 피해, 스킬 선마 순서, 둔화 가동률과 카이팅 여유를 계산하고, 아이템 조합 탐색기로 비주류 상위 빌드를 찾습니다. 베인 죽음불꽃 손길 E 선마 티모 딜교, 라일라이 카이팅 리포트가 있습니다. 빌드 계산기, 메타 분석기, 뉴메타 창조기라고도 부릅니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -71,197 +71,127 @@ ul{padding-left:20px;margin:6px 0 12px}li{margin:4px 0;max-width:75ch}
 details{margin-top:10px}summary{cursor:pointer;color:var(--silver);min-height:32px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bars{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
 @media(prefers-reduced-motion:no-preference){.fill{transition:width .25s}}
+.chlist{display:flex;flex-wrap:wrap;gap:6px;max-height:320px;overflow-y:auto;margin-top:10px;padding:2px}
+.chlist button{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.chlist button[aria-selected=true]{background:var(--silver);color:#0d1315;font-weight:700}
+.dot{font-size:11px;background:var(--teal);color:#0d1315;border-radius:6px;padding:0 5px;font-weight:700}
+input[type=search],input:not([type]){min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit;font-size:16px;padding:6px 10px}
+.builder label{display:grid;gap:4px;font-size:14px;color:var(--silver)}
+.md h2{margin-top:26px}.md h3{margin-top:22px}.md h4{margin:16px 0 6px;font-size:16px;color:var(--silver)}
+.md table{margin:8px 0 14px}.md .card{margin:10px 0}
+code{background:var(--chip);border-radius:5px;padding:1px 5px;font-size:.9em}
+.vc p{margin:6px 0}
+.md a,.md code,.md li,.md p{overflow-wrap:anywhere}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="band"><div class="wrap">
   <h1>뉴메타 연구소</h1>
-  <p class="sub">상식 밖의 빌드가 정말 메타보다 나은지, 같은 조건에서 계산해 봅니다. 지금은 <b>탑 베인</b>. 패치 <span id="patch"></span> (라이엇 26.24) 데이터.</p>
-  <nav class="scroll"><a href="#sim">빌드 비교</a><a href="#explore">조합 탐색기</a><a href="#report">베인 리포트</a><a href="#model">계산 방식</a></nav>
+  <p class="sub">챔피언을 고르고, 상식 밖의 빌드가 메타보다 나은지 같은 조건에서 계산합니다. 처치 속도만이 아니라 <b>라인전 딜교, 스킬 선마, 카이팅, 둔화</b>까지 봅니다. 패치 <span id="patch"></span> 데이터, 챔피언 <span id="nchamp"></span>명.</p>
+  <nav class="scroll" aria-label="섹션"><a href="#found">발견한 뉴메타</a><a href="#lab">챔피언 연구실</a><a href="#reports">리포트</a><a href="#how">계산 방법</a></nav>
 </div></header>
 
-<section class="band" id="sim"><div class="wrap tool">
-  <aside>
-    <fieldset><legend>상대</legend><div class="seg" id="tg"></div></fieldset>
-    <fieldset><legend>아이템 개수 (신발 포함)</legend><div class="seg" id="st"></div></fieldset>
-    <fieldset><legend>조건</legend>
-      <label class="ck"><input type="checkbox" id="useR" checked> 교전 시작에 R(결전의 시간) 사용</label>
-      <label class="ck"><input type="checkbox" id="dot"> 라일라이가 아이템 화상에도 발동한다고 가정 <span class="tag">(미확인)</span></label>
-    </fieldset>
-    <fieldset><legend>비교할 빌드</legend><div id="bl"></div></fieldset>
-    <details id="mk"><summary>내 빌드 추가하기</summary>
-      <input id="nm" placeholder="빌드 이름" style="min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:16px;padding:6px 10px;margin-top:8px">
-      <div class="builder" id="sl"></div>
-      <button class="btn main" id="add">추가</button>
-    </details>
-  </aside>
-  <div>
-    <h2 id="rt"></h2>
-    <p class="tag" id="rs"></p>
-    <div class="res" id="res"></div>
-    <p class="mini">처치 시간: 상대가 맞기만 할 때 쓰러뜨리는 시간 (짧을수록 좋음). 카이팅 여유: 공격하면서 상대보다 초당 몇 유닛 더 멀어지는지 (양수면 걸어서는 못 따라옴). 괄호 안 %는 맨 위 메타 빌드 대비.</p>
-  </div>
+<main>
+<section class="band" id="found"><div class="wrap">
+  <h2>발견한 뉴메타</h2>
+  <p class="sub">리포트에서 숫자로 확인한 것만 올립니다. 카드의 버튼을 누르면 아래 연구실에 같은 조건이 채워집니다.</p>
+  <div class="verdict" id="foundList"></div>
 </div></section>
 
-<section class="band alt" id="explore"><div class="wrap">
-  <h2>조합 탐색기</h2>
-  <p>아이템 후보 20개와 신발 4개로 만들 수 있는 조합을 전부 계산해, 메타에 없는 아이템이 들어간 상위 조합을 보여 줍니다. 상대와 조건은 위에서 고른 값을 씁니다.</p>
-  <div class="builder">
-    <label>아이템 개수<select id="xs"><option>3</option><option selected>4</option></select></label>
-    <label>목표<select id="xo"><option value="balanced">균형 (처치·카이팅·생존)</option><option value="ttk">처치 시간</option><option value="kite">카이팅</option></select></label>
-    <label>비주류 아이템 최소<select id="xn"><option>0</option><option selected>1</option><option>2</option></select></label>
-    <label>룬 핵심<select id="xk"><option value="lethal_tempo">치명적 속도</option><option value="deathfire">죽음불꽃 손길</option></select></label>
-  </div>
-  <button class="btn main" id="xr">탐색 실행</button> <span class="tag" id="xi"></span>
-  <div class="scroll" style="margin-top:14px"><table class="stack" id="xt"></table></div>
-</div></section>
-
-<section class="band" id="report"><div class="wrap">
-  <h2>베인 탑 라일라이 + 죽음불꽃 손길, 정말 카운터를 파훼하나?</h2>
-  <p>제보된 빌드는 <b>죽음불꽃 손길 룬 + 라일라이의 수정홀</b>을 든 탑 베인입니다. 결론부터: 이 빌드는 <b>킬 속도를 40~75% 포기하고 근접 상대를 거의 상시 둔화</b>시키는 빌드입니다. 1위 카운터 말파이트에게는 숫자상 답이 아니었고, 오히려 메타에 없는 다른 빌드가 말파이트를 더 빨리 잡았습니다.</p>
-  <div class="verdict">
-    <div class="vc no"><strong>제보 원본 · 말파이트전 비추천</strong>처치 시간 6.43초 → 11.34초 (+76%, 아이템 3개). 둔화는 63%까지 오르지만 말파이트는 궁극기로 들어와 둔화로 막을 수 없습니다.</div>
-    <div class="vc mid"><strong>라일라이 2코어 · 근접 추격형 한정</strong>둔화 20% → 63~80%, 카이팅 여유 +12 → +63~83. 걸어서 쫓아와야 하는 상대에겐 의미가 있지만, 올라프 R처럼 군중 제어 면역이 있으면 꺼집니다.</div>
-    <div class="vc yes"><strong>말파이트전 추천 후보 · 구인수 → 마법사의 최후 → 내셔</strong>방어력만 쌓는 말파이트를 마법 적중 시 피해로 우회. 아이템 4개 기준 5.62초 → 5.20초 (−7%), 2코어에서는 −11%. 골드도 500 적게 듭니다.</div>
-  </div>
-
-  <h3>왜 이 조합이 떠올랐나: 피해 분류</h3>
-  <ul>
-    <li>위키 분류상 <b>베인 Q 강화 공격은 기본 공격 부분까지 '스킬 피해'</b>입니다. 그래서 Q마다 라일라이 둔화(30%, 1초)와 죽음불꽃 손길 화상(4초)이 걸립니다. 레벨 9 이후 Q는 2초, R 중에는 1~1.4초마다 돌아옵니다.</li>
-    <li>W 은화살은 '부가 피해'라 둘 다 발동시키지 못합니다.</li>
-    <li>죽음불꽃 손길 화상 자체도 부가 피해라, 화상이 라일라이를 다시 걸지는 않습니다. 둘은 서로를 강화하지 않고 각자 Q에 올라탈 뿐입니다.</li>
-  </ul>
-
-  <h3>룬만 바꾸면: 죽음불꽃 손길 대 치명적 속도 (메타 아이템 그대로)</h3>
-  <div class="scroll"><table class="stack"><thead><tr><th>상대</th><th>아이템 2개</th><th>3개</th><th>4개</th></tr></thead><tbody>
-    <tr><td>말파이트</td><td class="n">+3%</td><td class="n">−2%</td><td class="n">+9%</td></tr>
-    <tr><td>올라프</td><td class="n">—</td><td class="n">+7%</td><td class="n">+13%</td></tr>
-    <tr><td>티모</td><td class="n">—</td><td class="n">+5%</td><td class="n">+5%</td></tr>
-  </tbody></table></div>
-  <p class="mini">처치 시간 변화 (양수 = 죽음불꽃 손길이 느림). 탱커 상대 초반에는 비슷하지만, 공속이 쌓이는 후반엔 치명적 속도가 앞섭니다. 라일라이를 들 거라면 치명적 속도 쪽이 말파이트 기준 11% 더 빨랐습니다 (10.06초 대 11.34초).</p>
-
-  <h3>매치업별 판정</h3>
-  <div class="scroll"><table class="stack"><thead><tr><th>상대</th><th>판정</th><th>이유</th></tr></thead><tbody>
-    <tr><td>말파이트</td><td>라일라이 비추천, 마법 적중 시 빌드 추천 후보</td><td>궁극기 진입은 둔화로 못 막음. 방어력 몰빵은 구인수·마법사의 최후·내셔로 우회 (4코어 −7%)</td></tr>
-    <tr><td>올라프</td><td>재미용 ~ 조건부</td><td>둔화 80%로 걸어서는 못 따라오지만 올라프 R은 둔화 면역</td></tr>
-    <tr><td>다리우스·가렌·세트</td><td>다음 검증 대상</td><td>면역·돌진이 약한 근접 상대라 라일라이가 가장 빛날 후보. 아직 계산 안 함</td></tr>
-    <tr><td>티모·케넨</td><td>비추천</td><td>원거리라 카이팅 이득이 작고 처치 시간만 45~58% 손해</td></tr>
-    <tr><td>리안드리·어둠불꽃 선템</td><td>비추천</td><td>모든 상대에서 처치 시간이 가장 나쁨</td></tr>
-  </tbody></table></div>
-
-  <h3>모델 밖 요인</h3>
-  <ul>
-    <li>상대 스킬·돌진·군중 제어 (말파이트 R과 Q 이속 훔치기, 올라프 R 면역, 티모 실명)는 계산에 없습니다.</li>
-    <li>룬은 핵심(치명적 속도 / 죽음불꽃 손길)과 파편만 반영했습니다. 보조 룬은 없습니다.</li>
-    <li>Q 평타 초기화, E 벽꿍, 생명력 흡수, 상대 회복, 말파이트 W 방어력 증가는 빠져 있습니다. 말파이트 W까지 넣으면 물리 빌드가 더 불리해집니다.</li>
-    <li>제보 원본의 아이템 순서는 확인하지 못해 몰왕 → 라일라이로 가정했습니다. 영상 링크를 주시면 그대로 다시 계산합니다.</li>
-  </ul>
-
-  <h3>연습 모드 검증 체크리스트</h3>
-  <ul>
-    <li>Q 강화 공격이 라일라이 둔화와 죽음불꽃 화상을 거는지 (예상: 건다)</li>
-    <li>W 은화살이 둘을 발동시키는지 (예상: 안 됨)</li>
-    <li>리안드리·죽음불꽃 화상 틱이 라일라이를 갱신하는지 (미확인)</li>
-    <li>말파이트 허수아비 상대로 몰왕 빌드와 구인수·마법사의 최후·내셔 빌드 처치 시간 비교</li>
-  </ul>
-
-  <h3>출처 (확인 2026-12-14~15)</h3>
-  <ul>
-    <li>Riot Data Dragon 16.24.1 ko_KR (아이템, 챔피언, 룬)</li>
-    <li><a href="https://wiki.leagueoflegends.com/Vayne">베인 위키</a>, <a href="https://wiki.leagueoflegends.com/en-us/Deathfire_Touch">죽음불꽃 손길 위키</a>, <a href="https://wiki.leagueoflegends.com/en-us/Lethal_Tempo">치명적 속도 위키</a>, 아이템별 위키 문서</li>
-    <li><a href="https://u.gg/lol/ko_kr/champions/vayne/build/top">u.gg 베인 탑</a> (에메랄드+, 26.24): 승률 49.99%, 카운터 말파이트 38.6%, 케넨 41.9%, 티모 42.9%, 올라프 46.6%</li>
-  </ul>
-</div></section>
-
-<section class="band alt" id="model"><div class="wrap">
-  <h2>계산 방식</h2>
-  <p>0.01초 단위로 기본 공격, Q, W, R, 적중 시 효과, 화상, 둔화를 계산합니다. 상대는 맞기만 하고, 상대 아이템 효과 중 판금 장화(기본 공격 피해 −10%), 얼어붙은 심장(공속 −20%), 란두인(치명타 피해 −30%), 말파이트 패시브 보호막(최대 체력 10%)은 반영합니다. 스킬과 아이템 수치는 위키 값이고, 같은 계산을 하는 파이썬 엔진이 <a href="https://github.com/sx2xoox/LOL">저장소</a>에 있습니다.</p>
-  <p>레벨은 아이템 2개 = 9, 3개 = 11, 4개 = 13, 5개 = 15로 가정합니다. 파편은 공속 10%, 적응형 9.</p>
-</div></section>
-
-<script>/*ENGINE*/</script>
-<script>const DATA=/*DATA*/;</script>
-<script>
-{
-const D=DATA,S=D.spec,E=LabEngine;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem("nml_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("nml_"+k,JSON.stringify(v))}catch(e){}}};
-const RUNES={lethal_tempo:"치명적 속도",deathfire:"죽음불꽃 손길"};
-const TARGETS=["malphite_armor","olaf_bruiser","teemo_ap"].filter(t=>D.targets[t]);
-const TN={malphite_armor:"말파이트",olaf_bruiser:"올라프",teemo_ap:"티모"};
-let custom=store.get("custom",[]);
-let st=Object.assign({t:"malphite_armor",s:3,on:["meta_onhit","orig_deathfire_rylai","exp_botrk_rylai","meta_deathfire","found_magic_onhit"]},store.get("state",{}));
-$("patch").textContent=D.patch;
-const allBuilds=()=>[...S.builds,...custom];
-const ttkS=r=>r.ttk==null?"20초+":r.ttk.toFixed(2)+"초";
-
-function seg(){
-  $("tg").innerHTML=TARGETS.map(t=>`<button aria-pressed="${t===st.t}" data-t="${t}">${esc(TN[t]||t)}</button>`).join("");
-  $("st").innerHTML=[2,3,4,5].map(n=>`<button aria-pressed="${n===st.s}" data-s="${n}">${n}개 · Lv${S.stage_levels[n]}</button>`).join("");
-  $("bl").innerHTML=allBuilds().map(b=>`<label class="ck"><input type="checkbox" data-b="${esc(b.id)}" ${st.on.includes(b.id)?"checked":""}><span>${esc(b.label)}<br><span class="tag">${esc(RUNES[b.keystone]||"")}${b.tag==="meta"?" · 메타":b.custom?" · 내 빌드":" · 실험"}</span></span></label>`).join("");
-}
-function run(){
-  store.set("state",st);
-  const T=D.targets[st.t],L=S.stage_levels[st.s],ti=T.items.slice(0,st.s);
-  const opt={useR:$("useR").checked,rylaiItemDot:$("dot").checked};
-  $("rt").textContent=`vs ${T.label}`;
-  $("rs").textContent=`레벨 ${L} · 상대 아이템: ${ti.map(i=>D.items[i].name).join(" → ")}`;
-  const bs=allBuilds().filter(b=>st.on.includes(b.id));
-  const rows=bs.map(b=>({b,r:E.simulate(D,S.champion,L,b.items.slice(0,st.s),T,ti,S.runes_as_stats,opt,b.keystone)}));
-  const base=rows.find(x=>x.b.tag==="meta")||rows[0];
-  const maxT=Math.max(...rows.map(x=>x.r.ttk??20),1),maxK=Math.max(...rows.map(x=>Math.abs(x.r.kite)),1);
-  $("res").innerHTML=rows.map(({b,r})=>{
-    let d="";
-    if(base&&b!==base.b&&r.ttk&&base.r.ttk){const p=(r.ttk-base.r.ttk)/base.r.ttk*100;d=` <span class="delta ${p>0?"up":"dn"}">(${p>0?"+":""}${p.toFixed(0)}%)</span>`}
-    const src=Object.entries(r.src).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} ${Math.round(v).toLocaleString()}`).join(" · ");
-    return `<div class="card ${b.tag==="meta"?"":"exp"}"><div class="ct"><b>${esc(b.label)}</b><span class="tag">${r.gold.toLocaleString()}골드 · ${esc(r.kit)}</span></div>
-    <div class="chips"><span class="chip rune">${esc(RUNES[b.keystone]||"룬 핵심 없음")}</span>${b.items.map((i,k)=>`<span class="chip ${k>=st.s?"off":""}">${esc(D.items[i].name)}</span>`).join("")}</div>
-    <div class="bars">
-      <span>처치 시간</span><span class="track"><span class="fill" style="display:block;width:${(r.ttk??20)/maxT*100}%"></span></span><span>${ttkS(r)}${d}</span>
-      <span>카이팅 여유</span><span class="track"><span class="fill k" style="display:block;width:${Math.max(0,r.kite)/maxK*100}%"></span></span><span>${r.kite>0?"+":""}${r.kite.toFixed(0)}</span>
-      <span>둔화 가동률</span><span class="track"><span class="fill s" style="display:block;width:${r.slowUp*100}%"></span></span><span>${(r.slowUp*100).toFixed(0)}%</span>
+<section class="band alt" id="lab"><div class="wrap">
+  <h2>챔피언 연구실</h2>
+  <div class="tool">
+    <div>
+      <fieldset><legend>내 챔피언</legend>
+        <input id="chSearch" type="search" placeholder="이름 검색 (예: 베인, 티모)" autocomplete="off">
+        <div class="seg" id="roleSeg" style="margin-top:8px"></div>
+        <div id="chList" class="chlist" role="listbox" aria-label="챔피언 목록"></div>
+      </fieldset>
+      <fieldset><legend>상대</legend>
+        <select id="tgChamp" aria-label="상대 챔피언"></select>
+        <select id="tgPreset" aria-label="상대 빌드 유형" style="margin-top:8px"></select>
+        <p class="mini" id="tgItems"></p>
+      </fieldset>
     </div>
-    <details><summary>5초 피해 ${Math.round(r.win).toLocaleString()} · 물리 유효체력 ${Math.round(r.ehpP).toLocaleString()} · 피해 출처</summary><p class="mini">${src}</p>${b.idea?`<p class="mini">${esc(b.idea)}</p>`:""}</details></div>`}).join("")||`<p>왼쪽에서 비교할 빌드를 고르세요.</p>`;
-}
-document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-t]"),s=e.target.closest("[data-s]");
-  if(t){st.t=t.dataset.t;seg();run()}
-  if(s){st.s=+s.dataset.s;seg();run()}
-});
-document.addEventListener("change",e=>{
-  const b=e.target.closest("[data-b]");
-  if(b){st.on=b.checked?[...st.on,b.dataset.b]:st.on.filter(x=>x!==b.dataset.b);run()}
-  if(e.target.id==="useR"||e.target.id==="dot")run();
-});
-// 내 빌드
-const pool=["3006","3047","3111","3020",...S.explore_pool];
-const opts=(ids)=>`<option value="">(없음)</option>`+ids.map(i=>`<option value="${i}">${esc(D.items[i].name)}</option>`).join("");
-$("sl").innerHTML=`<label>룬 핵심<select id="ck"><option value="lethal_tempo">치명적 속도</option><option value="deathfire">죽음불꽃 손길</option></select></label>`+
-  [0,1,2,3,4,5].map(k=>`<label>${k===0?"신발":k+"번째 아이템"}<select id="c${k}">${opts(k===0?["3006","3047","3111","3020"]:S.explore_pool)}</select></label>`).join("");
-$("add").addEventListener("click",()=>{
-  const items=[0,1,2,3,4,5].map(k=>$("c"+k).value).filter(Boolean);
-  if(items.length<2){$("add").textContent="아이템을 2개 이상 고르세요";setTimeout(()=>$("add").textContent="추가",1500);return}
-  const id="my_"+Date.now();
-  custom.push({id,label:$("nm").value.trim()||"내 빌드 "+(custom.length+1),tag:"experimental",custom:true,keystone:$("ck").value,items});
-  store.set("custom",custom);st.on.push(id);seg();run();$("mk").open=false;
-});
-// 탐색기
-$("xr").addEventListener("click",()=>{
-  $("xi").textContent="계산 중…";
-  setTimeout(()=>{
-    const T=D.targets[st.t],stage=+$("xs").value;
-    const opt={useR:$("useR").checked,rylaiItemDot:$("dot").checked};
-    const t0=performance.now();
-    const x=E.explore(D,S,T,stage,$("xo").value,+$("xn").value,opt,$("xk").value);
-    $("xi").textContent=`vs ${TN[st.t]} · 조합 ${x.total.toLocaleString()}개를 ${((performance.now()-t0)/1000).toFixed(1)}초에 계산. 기준선(${x.baseBuild.label}): ${ttkS(x.base)}, 카이팅 ${x.base.kite.toFixed(0)}`;
-    $("xt").innerHTML=`<thead><tr><th>순위</th><th>조합</th><th>처치 시간</th><th>카이팅</th><th>둔화</th><th>골드</th></tr></thead><tbody>`+
-      x.list.slice(0,10).map((r,i)=>`<tr><td>${i+1}</td><td>${r.items.map(j=>esc(D.items[j].name)).join(" → ")}</td><td class="n">${ttkS(r)}</td><td class="n">${r.kite>0?"+":""}${r.kite.toFixed(0)}</td><td class="n">${(r.slowUp*100).toFixed(0)}%</td><td class="n">${r.gold.toLocaleString()}</td></tr>`).join("")+`</tbody>`;
-  },20);
-});
-seg();run();
-}
-</script>
+    <div>
+      <div class="card" id="chHead"></div>
+      <div class="seg tabs" id="tabs" role="tablist" style="margin:14px 0">
+        <button data-tab="allin" aria-pressed="true">올인 비교</button>
+        <button data-tab="trade" aria-pressed="false">라인전 딜교</button>
+        <button data-tab="explore" aria-pressed="false">조합 탐색</button>
+        <button data-tab="mine" aria-pressed="false">내 빌드 만들기</button>
+      </div>
+
+      <div data-pane="allin">
+        <fieldset><legend>아이템 단계</legend><div class="seg" id="stageSeg"></div></fieldset>
+        <label class="ck"><input type="checkbox" id="useR" checked> 궁극기(R) 사용</label>
+        <label class="ck"><input type="checkbox" id="rylaiDot"> 라일라이가 아이템 화상 틱에도 다시 걸린다고 가정 (미확인)</label>
+        <p class="mini">처치 시간 % 는 첫 메타 빌드 대비 (낮을수록 빠름). 둔화 가동률은 첫 5초 중 둔화가 걸린 비율, 카이팅 여유는 내 실질 이동 속도에서 둔화된 상대 이동 속도를 뺀 값입니다. 행을 누르면 피해 출처가 보입니다.</p>
+        <div class="scroll"><table class="stack" id="allinTable"></table></div>
+        <div id="allinDetail"></div>
+      </div>
+
+      <div data-pane="trade" hidden>
+        <p class="mini">라인전 초반 짧은 딜교를 계산합니다. "1회 피해"는 콤보가 끝나고 빠진 뒤 화상까지 포함. "20초 피해"는 딜교 간격을 스킬 재사용 주기와 5초 중 긴 쪽으로 잡고 20초 동안 몇 번 걸 수 있는지로 계산합니다. 상대 반격은 계산하지 않습니다.</p>
+        <fieldset><legend>레벨</legend><div class="seg" id="lvSeg"></div></fieldset>
+        <fieldset><legend>룬 핵심</legend><div class="seg" id="ksSeg"></div></fieldset>
+        <fieldset><legend>스킬 선마</legend><div class="seg" id="odSeg"></div></fieldset>
+        <div class="builder">
+          <label>내 시작 아이템<select id="trMy"></select></label>
+          <label>상대 시작 아이템<select id="trTg"></select></label>
+        </div>
+        <div id="tradeBest" class="verdict"></div>
+        <div class="scroll"><table class="stack" id="tradeTable"></table></div>
+      </div>
+
+      <div data-pane="explore" hidden>
+        <p class="mini">신발 1개 + 역할군 아이템 풀에서 나머지를 골라 모든 조합을 계산하고, 목표 점수가 높은 순으로 보여 줍니다. 균형 점수 = 처치 시간 단축 + 카이팅 여유 × 0.6 + 물리 유효 체력 × 0.4 (메타 대비).</p>
+        <div class="builder">
+          <label>아이템 개수<select id="exStage"><option>2</option><option selected>3</option><option>4</option></select></label>
+          <label>목표<select id="exObj"><option value="balanced">균형</option><option value="ttk">처치 속도</option><option value="kite">카이팅</option></select></label>
+          <label>메타에 없는 아이템 최소<select id="exNov"><option>0</option><option selected>1</option><option>2</option></select></label>
+          <label>룬 핵심<select id="exKs"></select></label>
+        </div>
+        <button class="btn main" id="exRun">조합 계산</button>
+        <p class="mini" id="exInfo"></p>
+        <div class="scroll"><table class="stack" id="exTable"></table></div>
+      </div>
+
+      <div data-pane="mine" hidden>
+        <p class="mini">직접 만든 빌드는 이 브라우저에 저장되고, 올인 비교 표에 함께 나옵니다.</p>
+        <div class="builder">
+          <label>이름<input id="myName" placeholder="예: 내셔 베인"></label>
+          <label>룬 핵심<select id="myKs"></select></label>
+          <label>스킬 선마<select id="myOd"></select></label>
+        </div>
+        <div class="builder" id="mySlots"></div>
+        <button class="btn main" id="mySave">빌드 저장</button>
+        <div id="myList" class="res" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="reports"><div class="wrap">
+  <h2>리포트</h2>
+  <div class="seg" id="repSeg"></div>
+  <article id="repBody" class="md"></article>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
+  <h2>계산 방법</h2>
+  <ul>
+    <li>챔피언 기본 능력치와 성장치: Riot Data Dragon, 공격 속도 계수와 공격 모션 시간: CommunityDragon. 아이템 수치: Data Dragon + 위키 (고유 효과).</li>
+    <li>스킬은 챔피언마다 <code>kits/&lt;챔피언&gt;.json</code> 으로 정의합니다. 스킬 모델이 있는 챔피언만 스킬 피해·선마·딜교가 계산되고, 없는 챔피언은 기본 공격과 아이템만 계산합니다.</li>
+    <li>피해 분류(기본 공격 / 스킬 / 부가 피해)에 따라 라일라이, 리안드리, 죽음불꽃 손길 발동 여부가 달라집니다. 예: 베인 Q·E는 스킬 피해라 발동, W는 부가 피해라 발동 안 함.</li>
+    <li>상대는 맞기만 합니다. 돌진, 군중 제어, 반격, 회복, 보조 룬은 계산에 없습니다. 그래서 판정은 숫자와 함께 "모델 밖 요인"을 따로 적습니다.</li>
+    <li>웹 계산은 저장소의 파이썬 엔진(<code>python3 -m engine</code>)과 같은 규칙이며, 빌드할 때 368개 사례로 결과가 같은지 대조합니다.</li>
+  </ul>
+</div></section>
+</main>
+<script>/*ENGINE*/</script>
+<script id="nmdata" type="application/json">/*DATA*/</script>
+<script>/*APP*/</script>
 </body>
 </html>

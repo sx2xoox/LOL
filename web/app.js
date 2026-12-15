@@ -4,10 +4,14 @@ const D = JSON.parse(document.getElementById("data").textContent);
 const app = document.getElementById("app");
 const ROLES = [["TOP", "탑"], ["JUNGLE", "정글"], ["MIDDLE", "미드"], ["BOTTOM", "원딜"], ["SUPPORT", "서포터"]];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const IMG = D.icons || {};   // { champ: {Key: "img/champ/Key.png"}, item: {id: ...}, rune: {id: ...} }
-const img = (kind, id, label, cls = "") => IMG[kind] && IMG[kind][id]
-  ? `<img class="ic ${cls}" src="${IMG[kind][id]}" alt="" loading="lazy">`
-  : `<span class="ic ph ${cls}">${esc(String(label).slice(0, 1))}</span>`;
+const IMG = D.icons || {};   // { champ: {Key: [열, 행]}, item: {...}, rune: {...}, grid: {champ: [열 수, 행 수]} }
+const img = (kind, id, label, cls = "") => {
+  const p = IMG[kind] && IMG[kind][id];
+  if (!p) return `<span class="ic ph ${cls}">${esc(String(label).slice(0, 1))}</span>`;
+  const [n, m] = IMG.grid[kind];
+  const pct = (v, t) => t > 1 ? (v / (t - 1) * 100).toFixed(3) : 0;
+  return `<span class="ic ${cls}" role="img" aria-label="${esc(label)}" style="background:url(img/${kind}.webp) ${pct(p[0], n)}% ${pct(p[1], m)}%/${n * 100}% ${m * 100}%"></span>`;
+};
 const list = Object.entries(D.champions).map(([k, c]) => ({ k, ...c }));
 let q = "", role = "TOP";
 try { role = localStorage.getItem("nm-role") || "TOP"; } catch (e) {}

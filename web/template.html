@@ -4,57 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>뉴메타 연구소</title>
-<meta name="claude:search" content="리그오브레전드 챔피언을 고르면 현재 메타(u.gg 에메랄드+)와 비교해 시도해 볼 만한 새 룬 핵심, 아이템 교체, 스킬 선마 순서를 숫자와 함께 제안하는 페이지입니다. 브루저, 방어력 탱커, AP 메이지, 원거리 딜러 네 상대를 기준으로 라인전 20초 딜교 피해, 올인 처치 시간, 1:1 결투 우위를 계산합니다.">
+<meta name="claude:search" content="리그오브레전드 챔피언을 라인별로 찾아, 지금 많이 쓰는 빌드(u.gg 에메랄드+)와 계산상 그보다 나은 새 빌드(핵심 아이템 3개와 신발, 룬 핵심, 스킬 선마)를 함께 보여 주는 페이지입니다. op.gg 같은 챔피언 빌드 사이트처럼 라인 탭과 검색이 있고, 더 나은 빌드가 없으면 추천하지 않습니다.">
 <style>
-:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--ink:#e9ecf2;--sub:#9aa3b2;--acc:#e8b04a;--good:#4cc38a;--bad:#e5676b;--rune:#8c7cf0;--item:#e8b04a;--skill:#4aa8e8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:24px;margin:0 0 4px}
-.lead{color:var(--sub);margin:0 0 18px}
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e1117);--card:light-dark(#fff,#171b23);--line:light-dark(#ddd6c8,#2a303b);--ink:light-dark(#16140f,#eceff4);--sub:light-dark(#6b6457,#98a1b0);--acc:#c8902e;--new:light-dark(#0f7a52,#3fd09a);--newbg:light-dark(#e3f4ec,#123227);--bad:#d9534f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:860px;margin:0 auto;padding:20px 16px 64px}
+.hero h1{font-size:36px;line-height:1.05;margin:8px 0 8px}
+.hero p{color:var(--sub);margin:0 0 16px;max-width:62ch}
 input[type=search]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
-.chip{border:1px solid var(--line);background:transparent;color:var(--sub);padding:5px 12px;border-radius:999px;cursor:pointer;font-size:14px}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#1b1400;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.champ{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
-.champ:hover{border-color:var(--acc)}
-.champ b{display:block;font-size:15px}
-.champ small{color:var(--sub);font-size:12px}
-.back{background:none;border:0;color:var(--acc);cursor:pointer;font-size:15px;padding:0;margin-bottom:10px}
-.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.head h2{margin:0;font-size:26px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
-.box h3{margin:0 0 8px;font-size:15px;color:var(--sub);font-weight:600}
-.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 10px}
-.kv dt{color:var(--sub)}
-.kv dd{margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px 16px;margin:12px 0}
-.card.rune{border-left-color:var(--rune)}.card.skill{border-left-color:var(--skill)}
-.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#2a2f3a}
-.rune .badge{color:var(--rune)}.item .badge{color:var(--item)}.skill .badge{color:var(--skill)}
-.card h4{margin:6px 0 4px;font-size:18px}
-.verdict{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
-.verdict.all{color:var(--good);border-color:var(--good)}
-.card ul{margin:6px 0 10px;padding-left:20px}
-.card li{margin:2px 0}
-.metric{font-size:13px;color:var(--sub);margin-bottom:4px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:5px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;white-space:normal}
-th{color:var(--sub);font-weight:500}
-.up{color:var(--good);font-weight:600}.down{color:var(--bad)}
-.empty{color:var(--sub);padding:20px 0}
-.note{color:var(--sub);font-size:13px}
-details{margin-top:28px;color:var(--sub);font-size:14px}
-summary{cursor:pointer;color:var(--ink)}
-@media(max-width:480px){.kv{grid-template-columns:72px 1fr}th,td{padding:4px 3px;font-size:13px}}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0}
+.tab{min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;border-radius:999px;cursor:pointer;font-size:15px}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tabs.sm .tab{min-height:34px;padding:4px 12px;font-size:14px}
+.tab small{opacity:.7}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;min-height:56px;font:inherit}
+.row:first-child{border-top:0}.row:hover{background:var(--bg)}
+.nm{flex:1;display:flex;flex-direction:column}.nm small{color:var(--sub);font-size:13px}
+.nb{font-size:13px;font-weight:700;color:var(--new);background:var(--newbg);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.nb.none{color:var(--sub);background:transparent;border:1px solid var(--line);font-weight:500}
+.ic{width:24px;height:24px;border-radius:5px;flex:none;object-fit:cover;background:var(--line)}
+.ic.big{width:40px;height:40px;border-radius:8px}.ic.huge{width:64px;height:64px;border-radius:12px}
+.ph{display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:var(--sub)}
+.ph.big{font-size:17px}.ph.huge{font-size:26px}
+.back{background:none;border:0;color:var(--acc);cursor:pointer;font-size:15px;padding:8px 0;min-height:40px}
+.ch{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.ch h2{font-size:32px;line-height:1.05;margin:0}
+h3{font-size:20px;margin:26px 0 4px}
+.src{color:var(--sub);font-size:13px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h4{margin:0 0 8px;font-size:18px}
+.gain{font-weight:800;color:var(--new)}
+.ln{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.lb{flex:none;width:68px;color:var(--sub);font-size:13px;padding-top:4px}
+.its{display:flex;flex-wrap:wrap;gap:6px}
+.item{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.item small{color:var(--sub)}
+.item.new,.ord.new{border-color:var(--new);background:var(--newbg);color:var(--new);font-weight:700}
+.ord{display:inline-flex;gap:4px;align-items:center;padding:3px 9px;border:1px solid transparent;border-radius:8px}
+.sk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--line);color:var(--ink)}
+.ord i{color:var(--sub);font-style:normal}
+.why{margin:10px 0 6px;padding-left:20px}.why li{margin:3px 0}
+details{margin-top:6px}summary{cursor:pointer;color:var(--sub);font-size:14px;min-height:32px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{padding:5px 6px;border-top:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--sub);font-weight:500}
+.up{color:var(--new);font-weight:700}.down{color:var(--bad)}
+.empty{color:var(--sub);padding:12px 0}.note{color:var(--sub);font-size:13px}
+.how{margin-top:32px;color:var(--sub);font-size:14px}.how summary{color:var(--ink)}
+sup{color:var(--bad)}
+@media(max-width:480px){.hero h1{font-size:30px}.lb{width:56px}.item{font-size:13px}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div id="app"></div>
 <script id="data" type="application/json">/*DATA*/</script>
 <script>/*APP*/</script>
 </body>

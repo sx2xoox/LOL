@@ -4,7 +4,8 @@
   "riot_patch_label": "26.24",
   "source": "Riot Data Dragon ko_KR item.json (스탯/가격), 설명문의 스킬 가속·관통력 수치는 설명문에서 파싱",
   "note": "협곡에서 살 수 있는 완성 아이템(2000골드 이상)과 신발 전체. scripts/fetch_ddragon.py 로 재생성 가능.",
-  "stat_keys": "ad, ap, as(비율), hp, armor, mr, crit(비율), crit_dmg(비율), ms_flat, ms_pct, lethality, armor_pen_pct, mpen_flat, mpen_pct, haste, mana, lifesteal"
+  "stat_keys": "ad, ap, as(비율), hp, armor, mr, crit(비율), crit_dmg(비율), ms_flat, ms_pct, lethality, armor_pen_pct, mpen_flat, mpen_pct, haste, mana, lifesteal",
+  "has_passive": "ddragon 16.24.1 설명문에 <passive>/<active> 가 있으면 true (2026-12-15)"
  },
  "items": {
   "2065": {
@@ -15,7 +16,8 @@
     "ap": 50,
     "ms_pct": 0.04,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "2501": {
    "name": "지배자의 피갑옷",
@@ -24,7 +26,8 @@
    "stats": {
     "hp": 550,
     "ad": 40
-   }
+   },
+   "has_passive": true
   },
   "2502": {
    "name": "끝없는 절망",
@@ -34,7 +37,8 @@
     "hp": 400,
     "armor": 50,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "2503": {
    "name": "어둠불꽃 횃불",
@@ -44,7 +48,8 @@
     "mana": 600,
     "ap": 80,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "2504": {
    "name": "케이닉 루컨",
@@ -53,7 +58,8 @@
    "stats": {
     "mr": 80,
     "hp": 400
-   }
+   },
+   "has_passive": true
   },
   "2510": {
    "name": "황혼과 새벽",
@@ -64,7 +70,8 @@
     "ap": 60,
     "as": 0.2,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "2512": {
    "name": "악마사냥꾼의 화살",
@@ -74,7 +81,8 @@
     "crit": 0.25,
     "as": 0.45,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "2517": {
    "name": "끝없는 갈망",
@@ -82,7 +90,8 @@
    "tags": [],
    "stats": {
     "ad": 65
-   }
+   },
+   "has_passive": true
   },
   "2520": {
    "name": "요새파괴자",
@@ -92,7 +101,8 @@
     "ad": 55,
     "haste": 15,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "2522": {
    "name": "실체화 장비",
@@ -102,7 +112,8 @@
     "mana": 300,
     "ap": 90,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "2523": {
    "name": "마법광학 장치 C44",
@@ -111,7 +122,8 @@
    "stats": {
     "crit": 0.25,
     "ad": 55
-   }
+   },
+   "has_passive": true
   },
   "2524": {
    "name": "밴들파이프",
@@ -122,7 +134,8 @@
     "hp": 200,
     "armor": 20,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "2525": {
    "name": "원형질 안전벨트",
@@ -131,7 +144,8 @@
    "stats": {
     "hp": 600,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "3003": {
    "name": "대천사의 지팡이",
@@ -141,7 +155,8 @@
     "mana": 600,
     "ap": 70,
     "haste": 25
-   }
+   },
+   "has_passive": true
   },
   "3004": {
    "name": "마나무네",
@@ -151,7 +166,8 @@
     "mana": 500,
     "ad": 35,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3026": {
    "name": "수호 천사",
@@ -160,7 +176,8 @@
    "stats": {
     "armor": 45,
     "ad": 55
-   }
+   },
+   "has_passive": true
   },
   "3031": {
    "name": "무한의 대검",
@@ -170,7 +187,8 @@
     "crit": 0.25,
     "ad": 75,
     "crit_dmg": 0.3
-   }
+   },
+   "has_passive": false
   },
   "3032": {
    "name": "윤 탈 야생화살",
@@ -179,7 +197,8 @@
    "stats": {
     "ad": 50,
     "as": 0.45
-   }
+   },
+   "has_passive": true
   },
   "3033": {
    "name": "필멸자의 운명",
@@ -189,7 +208,8 @@
     "crit": 0.25,
     "ad": 35,
     "armor_pen_pct": 0.3
-   }
+   },
+   "has_passive": true
   },
   "3036": {
    "name": "도미닉 경의 인사",
@@ -199,7 +219,8 @@
     "crit": 0.25,
     "ad": 35,
     "armor_pen_pct": 0.35
-   }
+   },
+   "has_passive": true
   },
   "3046": {
    "name": "유령 무희",
@@ -209,7 +230,8 @@
     "crit": 0.25,
     "as": 0.65,
     "ms_pct": 0.1
-   }
+   },
+   "has_passive": true
   },
   "3050": {
    "name": "지크의 융합",
@@ -220,7 +242,8 @@
     "hp": 300,
     "armor": 25,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3053": {
    "name": "스테락의 도전",
@@ -228,7 +251,8 @@
    "tags": [],
    "stats": {
     "hp": 400
-   }
+   },
+   "has_passive": true
   },
   "3065": {
    "name": "정령의 형상",
@@ -238,7 +262,8 @@
     "mr": 50,
     "hp": 400,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3068": {
    "name": "태양불꽃 방패",
@@ -248,7 +273,8 @@
     "hp": 350,
     "armor": 50,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3071": {
    "name": "칠흑의 양날 도끼",
@@ -258,7 +284,8 @@
     "hp": 400,
     "ad": 45,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "3072": {
    "name": "피바라기",
@@ -267,7 +294,8 @@
    "stats": {
     "ad": 80,
     "lifesteal": 0.15
-   }
+   },
+   "has_passive": true
   },
   "3073": {
    "name": "실험적 마공학판",
@@ -277,7 +305,8 @@
     "hp": 450,
     "ad": 40,
     "as": 0.2
-   }
+   },
+   "has_passive": true
   },
   "3074": {
    "name": "굶주린 히드라",
@@ -287,7 +316,8 @@
     "ad": 65,
     "lifesteal": 0.12,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3075": {
    "name": "가시 갑옷",
@@ -296,7 +326,8 @@
    "stats": {
     "hp": 150,
     "armor": 75
-   }
+   },
+   "has_passive": true
   },
   "3078": {
    "name": "삼위일체",
@@ -307,7 +338,8 @@
     "ad": 36,
     "as": 0.3,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3083": {
    "name": "워모그의 갑옷",
@@ -315,7 +347,8 @@
    "tags": [],
    "stats": {
     "hp": 1000
-   }
+   },
+   "has_passive": true
   },
   "3084": {
    "name": "강철심장",
@@ -323,7 +356,8 @@
    "tags": [],
    "stats": {
     "hp": 900
-   }
+   },
+   "has_passive": true
   },
   "3085": {
    "name": "루난의 허리케인",
@@ -333,7 +367,8 @@
     "crit": 0.25,
     "as": 0.4,
     "ms_pct": 0.05
-   }
+   },
+   "has_passive": true
   },
   "3087": {
    "name": "스태틱의 단검",
@@ -344,7 +379,8 @@
     "ad": 45,
     "as": 0.3,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "3089": {
    "name": "라바돈의 죽음모자",
@@ -352,7 +388,8 @@
    "tags": [],
    "stats": {
     "ap": 130
-   }
+   },
+   "has_passive": true
   },
   "3091": {
    "name": "마법사의 최후",
@@ -361,7 +398,8 @@
    "stats": {
     "mr": 45,
     "as": 0.5
-   }
+   },
+   "has_passive": true
   },
   "3094": {
    "name": "고속 연사포",
@@ -371,7 +409,8 @@
     "crit": 0.25,
     "as": 0.35,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "3095": {
    "name": "폭풍갈퀴",
@@ -381,7 +420,8 @@
     "crit": 0.25,
     "ad": 50,
     "as": 0.25
-   }
+   },
+   "has_passive": true
   },
   "3100": {
    "name": "리치베인",
@@ -391,7 +431,8 @@
     "ap": 100,
     "ms_pct": 0.06,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3102": {
    "name": "밴시의 장막",
@@ -400,7 +441,8 @@
    "stats": {
     "mr": 40,
     "ap": 105
-   }
+   },
+   "has_passive": true
   },
   "3107": {
    "name": "구원",
@@ -409,7 +451,8 @@
    "stats": {
     "ap": 30,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3109": {
    "name": "기사의 맹세",
@@ -419,7 +462,8 @@
     "hp": 200,
     "armor": 40,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3110": {
    "name": "얼어붙은 심장",
@@ -429,7 +473,8 @@
     "mana": 400,
     "armor": 75,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "3115": {
    "name": "내셔의 이빨",
@@ -439,7 +484,8 @@
     "ap": 80,
     "as": 0.5,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3116": {
    "name": "라일라이의 수정홀",
@@ -448,7 +494,8 @@
    "stats": {
     "hp": 400,
     "ap": 65
-   }
+   },
+   "has_passive": true
   },
   "3118": {
    "name": "악의",
@@ -458,7 +505,8 @@
     "mana": 600,
     "ap": 90,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3119": {
    "name": "혹한의 손길",
@@ -468,7 +516,8 @@
     "mana": 500,
     "hp": 550,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3124": {
    "name": "구인수의 격노검",
@@ -478,7 +527,8 @@
     "ap": 30,
     "ad": 30,
     "as": 0.25
-   }
+   },
+   "has_passive": true
   },
   "3135": {
    "name": "공허의 지팡이",
@@ -487,7 +537,8 @@
    "stats": {
     "ap": 95,
     "mpen_pct": 0.4
-   }
+   },
+   "has_passive": false
   },
   "3137": {
    "name": "무덤꽃",
@@ -497,7 +548,8 @@
     "ap": 75,
     "haste": 20,
     "mpen_pct": 0.3
-   }
+   },
+   "has_passive": true
   },
   "3139": {
    "name": "헤르메스의 시미터",
@@ -507,7 +559,8 @@
     "mr": 35,
     "ad": 50,
     "lifesteal": 0.1
-   }
+   },
+   "has_passive": true
   },
   "3142": {
    "name": "요우무의 유령검",
@@ -517,7 +570,8 @@
     "ad": 55,
     "ms_pct": 0.04,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "3143": {
    "name": "란두인의 예언",
@@ -526,7 +580,8 @@
    "stats": {
     "hp": 350,
     "armor": 75
-   }
+   },
+   "has_passive": true
   },
   "3146": {
    "name": "마법공학 총검",
@@ -535,7 +590,8 @@
    "stats": {
     "ap": 80,
     "ad": 40
-   }
+   },
+   "has_passive": true
   },
   "3152": {
    "name": "마법공학 로켓 벨트",
@@ -545,7 +601,8 @@
     "hp": 350,
     "ap": 60,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3153": {
    "name": "몰락한 왕의 검",
@@ -555,7 +612,8 @@
     "ad": 40,
     "as": 0.25,
     "lifesteal": 0.1
-   }
+   },
+   "has_passive": true
   },
   "3156": {
    "name": "맬모셔스의 아귀",
@@ -565,7 +623,8 @@
     "mr": 40,
     "ad": 60,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3157": {
    "name": "존야의 모래시계",
@@ -574,7 +633,8 @@
    "stats": {
     "ap": 105,
     "armor": 50
-   }
+   },
+   "has_passive": true
   },
   "3161": {
    "name": "쇼진의 창",
@@ -583,7 +643,8 @@
    "stats": {
     "hp": 450,
     "ad": 45
-   }
+   },
+   "has_passive": true
   },
   "3165": {
    "name": "모렐로노미콘",
@@ -593,7 +654,8 @@
     "hp": 350,
     "ap": 75,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3168": {
    "name": "불멸의 길",
@@ -603,7 +665,8 @@
    ],
    "stats": {
     "ms_flat": 45
-   }
+   },
+   "has_passive": true
   },
   "3170": {
    "name": "신속행진",
@@ -613,7 +676,8 @@
    ],
    "stats": {
     "ms_flat": 65
-   }
+   },
+   "has_passive": true
   },
   "3171": {
    "name": "핏빛 명석함",
@@ -624,7 +688,8 @@
    "stats": {
     "ms_flat": 45,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "3173": {
    "name": "사슬끈 분쇄자",
@@ -635,7 +700,8 @@
    "stats": {
     "mr": 25,
     "ms_flat": 45
-   }
+   },
+   "has_passive": true
   },
   "3174": {
    "name": "무장 진격",
@@ -646,7 +712,8 @@
    "stats": {
     "ms_flat": 45,
     "armor": 35
-   }
+   },
+   "has_passive": true
   },
   "3175": {
    "name": "주문투척자의 신발",
@@ -658,7 +725,8 @@
     "ms_flat": 45,
     "mpen_pct": 0.08,
     "mpen_flat": 20
-   }
+   },
+   "has_passive": false
   },
   "3179": {
    "name": "그림자 검",
@@ -668,7 +736,8 @@
     "ad": 60,
     "haste": 15,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "3181": {
    "name": "선체파괴자",
@@ -678,7 +747,8 @@
     "hp": 500,
     "ad": 40,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "3190": {
    "name": "강철의 솔라리 펜던트",
@@ -689,7 +759,8 @@
     "hp": 200,
     "armor": 30,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3222": {
    "name": "미카엘의 축복",
@@ -698,7 +769,8 @@
    "stats": {
     "hp": 250,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3302": {
    "name": "경계",
@@ -707,7 +779,8 @@
    "stats": {
     "ad": 30,
     "as": 0.35
-   }
+   },
+   "has_passive": true
   },
   "3504": {
    "name": "불타는 향로",
@@ -716,7 +789,8 @@
    "stats": {
     "ap": 45,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "3508": {
    "name": "정수 약탈자",
@@ -726,7 +800,8 @@
     "crit": 0.25,
     "ad": 50,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "3742": {
    "name": "망자의 갑옷",
@@ -736,7 +811,8 @@
     "hp": 350,
     "armor": 55,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "3748": {
    "name": "거대한 히드라",
@@ -745,7 +821,8 @@
    "stats": {
     "hp": 600,
     "ad": 40
-   }
+   },
+   "has_passive": true
   },
   "3814": {
    "name": "밤의 끝자락",
@@ -755,7 +832,8 @@
     "hp": 250,
     "ad": 50,
     "lethality": 15
-   }
+   },
+   "has_passive": true
   },
   "4005": {
    "name": "제국의 명령",
@@ -764,7 +842,8 @@
    "stats": {
     "ap": 60,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "4401": {
    "name": "대자연의 힘",
@@ -774,7 +853,8 @@
     "mr": 55,
     "hp": 400,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "4628": {
    "name": "지평선의 초점",
@@ -783,7 +863,8 @@
    "stats": {
     "ap": 75,
     "haste": 25
-   }
+   },
+   "has_passive": true
   },
   "4629": {
    "name": "우주의 추진력",
@@ -794,7 +875,8 @@
     "ap": 70,
     "ms_pct": 0.04,
     "haste": 25
-   }
+   },
+   "has_passive": true
   },
   "4633": {
    "name": "균열 생성기",
@@ -804,7 +886,8 @@
     "hp": 350,
     "ap": 70,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "4645": {
    "name": "그림자불꽃",
@@ -813,7 +896,8 @@
    "stats": {
     "ap": 110,
     "mpen_flat": 15
-   }
+   },
+   "has_passive": true
   },
   "4646": {
    "name": "폭풍 쇄도",
@@ -823,7 +907,8 @@
     "ap": 90,
     "ms_pct": 0.06,
     "mpen_flat": 15
-   }
+   },
+   "has_passive": true
   },
   "6333": {
    "name": "죽음의 무도",
@@ -833,7 +918,8 @@
     "armor": 50,
     "ad": 60,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "6609": {
    "name": "화공 펑크 사슬검",
@@ -843,7 +929,8 @@
     "hp": 450,
     "ad": 45,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "6610": {
    "name": "갈라진 하늘",
@@ -853,7 +940,8 @@
     "hp": 400,
     "ad": 40,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "6616": {
    "name": "흐르는 물의 지팡이",
@@ -862,7 +950,8 @@
    "stats": {
     "ap": 35,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "6617": {
    "name": "월석 재생기",
@@ -872,7 +961,8 @@
     "hp": 200,
     "ap": 25,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "6620": {
    "name": "헬리아의 메아리",
@@ -882,7 +972,8 @@
     "hp": 200,
     "ap": 35,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "6621": {
    "name": "새벽심장",
@@ -890,7 +981,8 @@
    "tags": [],
    "stats": {
     "ap": 45
-   }
+   },
+   "has_passive": true
   },
   "6631": {
    "name": "발걸음 분쇄기",
@@ -900,7 +992,8 @@
     "hp": 450,
     "ad": 40,
     "as": 0.25
-   }
+   },
+   "has_passive": true
   },
   "6653": {
    "name": "리안드리의 고통",
@@ -909,7 +1002,8 @@
    "stats": {
     "hp": 300,
     "ap": 60
-   }
+   },
+   "has_passive": true
   },
   "6655": {
    "name": "루덴의 메아리",
@@ -919,7 +1013,8 @@
     "mana": 600,
     "ap": 100,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "6657": {
    "name": "영겁의 지팡이",
@@ -929,7 +1024,8 @@
     "mana": 500,
     "hp": 350,
     "ap": 45
-   }
+   },
+   "has_passive": true
   },
   "6662": {
    "name": "얼어붙은 건틀릿",
@@ -939,7 +1035,8 @@
     "hp": 300,
     "armor": 50,
     "haste": 20
-   }
+   },
+   "has_passive": true
   },
   "6664": {
    "name": "공허한 광휘",
@@ -949,7 +1046,8 @@
     "mr": 40,
     "hp": 400,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "6665": {
    "name": "해신 작쇼",
@@ -959,7 +1057,8 @@
     "mr": 45,
     "hp": 350,
     "armor": 45
-   }
+   },
+   "has_passive": true
   },
   "6672": {
    "name": "크라켄 학살자",
@@ -969,7 +1068,8 @@
     "ad": 45,
     "as": 0.4,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "6673": {
    "name": "불멸의 철갑궁",
@@ -978,7 +1078,8 @@
    "stats": {
     "crit": 0.25,
     "ad": 55
-   }
+   },
+   "has_passive": true
   },
   "6675": {
    "name": "나보리 명멸검",
@@ -988,7 +1089,8 @@
     "crit": 0.25,
     "as": 0.4,
     "ms_pct": 0.04
-   }
+   },
+   "has_passive": true
   },
   "6676": {
    "name": "징수의 총",
@@ -998,7 +1100,8 @@
     "crit": 0.25,
     "ad": 50,
     "lethality": 10
-   }
+   },
+   "has_passive": true
   },
   "6692": {
    "name": "월식",
@@ -1007,7 +1110,8 @@
    "stats": {
     "ad": 60,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "6694": {
    "name": "세릴다의 원한",
@@ -1017,7 +1121,8 @@
     "ad": 45,
     "haste": 15,
     "armor_pen_pct": 0.35
-   }
+   },
+   "has_passive": true
   },
   "6695": {
    "name": "독사의 송곳니",
@@ -1026,7 +1131,8 @@
    "stats": {
     "ad": 55,
     "lethality": 15
-   }
+   },
+   "has_passive": true
   },
   "6696": {
    "name": "원칙의 원형낫",
@@ -1036,7 +1142,8 @@
     "ad": 55,
     "haste": 20,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "6697": {
    "name": "오만",
@@ -1046,7 +1153,8 @@
     "ad": 55,
     "haste": 10,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "6698": {
    "name": "불경한 히드라",
@@ -1056,7 +1164,8 @@
     "ad": 55,
     "haste": 10,
     "lethality": 18
-   }
+   },
+   "has_passive": true
   },
   "6699": {
    "name": "벼락폭풍검",
@@ -1066,7 +1175,8 @@
     "ad": 55,
     "haste": 10,
     "lethality": 10
-   }
+   },
+   "has_passive": true
   },
   "8010": {
    "name": "핏빛 저주",
@@ -1076,7 +1186,8 @@
     "hp": 400,
     "ap": 65,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "8020": {
    "name": "심연의 가면",
@@ -1086,7 +1197,8 @@
     "mr": 45,
     "hp": 350,
     "haste": 15
-   }
+   },
+   "has_passive": true
   },
   "3006": {
    "name": "광전사의 군화",
@@ -1097,7 +1209,8 @@
    "stats": {
     "as": 0.3,
     "ms_flat": 45
-   }
+   },
+   "has_passive": false
   },
   "3047": {
    "name": "판금 장화",
@@ -1108,7 +1221,8 @@
    "stats": {
     "armor": 25,
     "ms_flat": 45
-   }
+   },
+   "has_passive": true
   },
   "3111": {
    "name": "헤르메스의 발걸음",
@@ -1119,7 +1233,8 @@
    "stats": {
     "mr": 20,
     "ms_flat": 45
-   }
+   },
+   "has_passive": false
   },
   "3020": {
    "name": "마법사의 신발",
@@ -1130,7 +1245,8 @@
    "stats": {
     "mpen_flat": 12,
     "ms_flat": 45
-   }
+   },
+   "has_passive": false
   },
   "3009": {
    "name": "신속의 장화",
@@ -1140,7 +1256,8 @@
    ],
    "stats": {
     "ms_flat": 55
-   }
+   },
+   "has_passive": true
   },
   "1055": {
    "name": "도란의 검",
@@ -1151,7 +1268,8 @@
    "stats": {
     "ad": 10,
     "hp": 80
-   }
+   },
+   "has_passive": false
   },
   "1056": {
    "name": "도란의 반지",
@@ -1162,7 +1280,8 @@
    "stats": {
     "ap": 18,
     "hp": 90
-   }
+   },
+   "has_passive": true
   },
   "1054": {
    "name": "도란의 방패",
@@ -1172,7 +1291,8 @@
    ],
    "stats": {
     "hp": 110
-   }
+   },
+   "has_passive": true
   },
   "1036": {
    "name": "롱소드",
@@ -1182,7 +1302,8 @@
    ],
    "stats": {
     "ad": 10
-   }
+   },
+   "has_passive": false
   },
   "1042": {
    "name": "단검",
@@ -1192,7 +1313,8 @@
    ],
    "stats": {
     "as": 0.1
-   }
+   },
+   "has_passive": false
   },
   "1043": {
    "name": "곡궁",
@@ -1202,7 +1324,8 @@
    ],
    "stats": {
     "as": 0.15
-   }
+   },
+   "has_passive": true
   },
   "1053": {
    "name": "흡혈의 낫",
@@ -1213,7 +1336,8 @@
    "stats": {
     "ad": 15,
     "lifesteal": 0.07
-   }
+   },
+   "has_passive": false
   },
   "1037": {
    "name": "곡괭이",
@@ -1223,7 +1347,8 @@
    ],
    "stats": {
     "ad": 25
-   }
+   },
+   "has_passive": false
   },
   "1001": {
    "name": "장화",
@@ -1233,7 +1358,8 @@
    ],
    "stats": {
     "ms_flat": 25
-   }
+   },
+   "has_passive": false
   },
   "1082": {
    "name": "암흑의 인장",
@@ -1242,7 +1368,8 @@
    "stats": {
     "hp": 50,
     "ap": 15
-   }
+   },
+   "has_passive": true
   },
   "1086": {
    "name": "도란의 활",
@@ -1251,25 +1378,29 @@
    "stats": {
     "ad": 7,
     "as": 0.15
-   }
+   },
+   "has_passive": false
   },
   "1101": {
    "name": "새끼 화염발톱",
    "gold": 450,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "1102": {
    "name": "새끼 바람돌이",
    "gold": 450,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "1103": {
    "name": "새끼 이끼쿵쿵이",
    "gold": 450,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "1120": {
    "name": "도란의 투구",
@@ -1279,25 +1410,29 @@
     "mr": 8,
     "hp": 150,
     "armor": 8
-   }
+   },
+   "has_passive": true
   },
   "2003": {
    "name": "체력 물약",
    "gold": 50,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "2031": {
    "name": "충전형 물약",
    "gold": 150,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "2055": {
    "name": "제어 와드",
    "gold": 75,
    "tags": [],
-   "stats": {}
+   "stats": {},
+   "has_passive": true
   },
   "2526": {
    "name": "속삭이는 머리띠",
@@ -1306,7 +1441,8 @@
    "stats": {
     "mana": 300,
     "hp": 200
-   }
+   },
+   "has_passive": true
   },
   "3008": {
    "name": "탐욕의 군화",
@@ -1316,7 +1452,8 @@
    ],
    "stats": {
     "ms_flat": 45
-   }
+   },
+   "has_passive": true
   },
   "3041": {
    "name": "메자이의 영혼약탈자",
@@ -1325,7 +1462,8 @@
    "stats": {
     "hp": 100,
     "ap": 20
-   }
+   },
+   "has_passive": true
   },
   "3158": {
    "name": "명석함의 아이오니아 장화",
@@ -1336,7 +1474,8 @@
    "stats": {
     "ms_flat": 45,
     "haste": 10
-   }
+   },
+   "has_passive": true
   },
   "3869": {
    "name": "천상의 이의",
@@ -1344,7 +1483,8 @@
    "tags": [],
    "stats": {
     "hp": 200
-   }
+   },
+   "has_passive": true
   },
   "3870": {
    "name": "꿈 생성기",
@@ -1352,7 +1492,8 @@
    "tags": [],
    "stats": {
     "hp": 200
-   }
+   },
+   "has_passive": true
   },
   "3871": {
    "name": "자자크의 세계가시",
@@ -1360,7 +1501,8 @@
    "tags": [],
    "stats": {
     "hp": 200
-   }
+   },
+   "has_passive": true
   },
   "3876": {
    "name": "태양의 썰매",
@@ -1368,7 +1510,8 @@
    "tags": [],
    "stats": {
     "hp": 200
-   }
+   },
+   "has_passive": true
   },
   "3877": {
    "name": "피의 노래",
@@ -1376,7 +1519,8 @@
    "tags": [],
    "stats": {
     "hp": 200
-   }
+   },
+   "has_passive": true
   }
  }
 }

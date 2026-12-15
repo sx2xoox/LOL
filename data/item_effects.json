@@ -318,7 +318,7 @@
   },
   "phase_rush": {
    "id": 8230,
-   "name": "난입",
+   "name": "폭풍전사의 포효",
    "ms": 0.48,
    "ranged_mult": 0.75,
    "threshold": 0.25,
@@ -329,11 +329,561 @@
    "note": "3초 안에 최대 체력 25% 피해 시 4초간 이동 속도. 카이팅 여유에만 반영"
   },
   "_unmodeled": {
-   "8021": "기민한 발놀림",
-   "8439": "여진",
-   "8465": "수호자",
-   "8351": "빙결 강화",
-   "8360": "봉인 풀린 주문서"
+   "8360": "봉인 풀린 주문서 (소환사 주문 교체라 1:1 전투 계산 대상 아님)"
+  },
+  "aftershock": {
+   "id": 8439,
+   "name": "여진",
+   "dmg": [
+    25,
+    120
+   ],
+   "bonus_hp": 0.08,
+   "resist_flat": 45,
+   "resist_bonus": 0.75,
+   "cap": [
+    80,
+    150
+   ],
+   "dur": 2.5,
+   "cd": 20,
+   "source": "ddragon runesReforged 16.24.1 longDesc (2026-12-15 확인)",
+   "verified": true,
+   "note": "이동 불가 효과는 첫 스킬 적중 때 걸었다고 가정"
+  },
+  "fleet": {
+   "id": 8021,
+   "name": "기민한 발놀림",
+   "heal": [
+    15,
+    160
+   ],
+   "bonus_ad": 0.1,
+   "ap": 0.05,
+   "ranged_mult": 0.6,
+   "every": 3.0,
+   "source": "ddragon runesReforged 16.24.1 longDesc (2026-12-15 확인)",
+   "verified": false,
+   "note": "충전 주기 3초는 근사(공격·이동으로 100 충전)"
+  },
+  "guardian": {
+   "id": 8465,
+   "name": "수호자",
+   "shield": [
+    40,
+    150
+   ],
+   "ap": 0.2,
+   "bonus_hp": 0.06,
+   "source": "ddragon runesReforged 16.24.1 longDesc (2026-12-15 확인)",
+   "verified": true
+  },
+  "glacial": {
+   "id": 8351,
+   "name": "빙결 강화",
+   "slow": 0.2,
+   "per_100ap": 0.06,
+   "per_100bad": 0.07,
+   "dur": 3.0,
+   "cd": 25,
+   "source": "ddragon runesReforged 16.24.1 longDesc (2026-12-15 확인)",
+   "verified": true,
+   "note": "이동 불가 효과는 첫 스킬 적중 때 걸었다고 가정. 아군 피해 감소는 1:1 계산에서 제외"
   }
+ },
+ "3100": {
+  "key": "lichbane",
+  "spellblade": {
+   "base_ad": 0.75,
+   "ap": 0.45,
+   "dtype": "magic",
+   "cd": 1.5
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Lich_Bane",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3078": {
+  "key": "trinity",
+  "spellblade": {
+   "base_ad": 2.0,
+   "ap": 0,
+   "dtype": "physical",
+   "cd": 1.5
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Trinity_Force",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6662": {
+  "key": "iceborn",
+  "spellblade": {
+   "base_ad": 1.5,
+   "ap": 0,
+   "dtype": "physical",
+   "cd": 1.5,
+   "slow": [
+    0.25,
+    1.5
+   ]
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Iceborn_Gauntlet",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3508": {
+  "key": "essence",
+  "spellblade": {
+   "base_ad": 1.25,
+   "ap": 0,
+   "crit_bonus": 0.5,
+   "dtype": "physical",
+   "cd": 1.5
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Essence_Reaver",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "2510": {
+  "key": "duskdawn",
+  "spellblade": {
+   "base_ad": 0.75,
+   "ap": 0.1,
+   "dtype": "magic",
+   "cd": 1.5,
+   "extra_onhit": true
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Dusk_and_Dawn",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3302": {
+  "key": "terminus",
+  "onhit": {
+   "flat": 30,
+   "bad": 0.1,
+   "ap": 0.1,
+   "dtype": "magic"
+  },
+  "note": "기본 피해 30은 위키 문서에서 숫자가 틀 안에 있어 이전 값 기준 추정",
+  "source": "https://wiki.leagueoflegends.com/en-us/Terminus",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": false
+ },
+ "3748": {
+  "key": "titanic",
+  "onhit_self_hp": {
+   "melee": 0.01,
+   "ranged": 0.005
+  },
+  "empowered_self_hp": {
+   "melee": 0.04,
+   "ranged": 0.02,
+   "cd": 10
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Titanic_Hydra",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3084": {
+  "key": "heartsteel",
+  "once": {
+   "flat": 70,
+   "self_hp": 0.06,
+   "after": 3.0
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Heartsteel",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3181": {
+  "key": "hullbreaker",
+  "every_n": {
+   "n": 5,
+   "base_ad": 1.2,
+   "self_hp": 0.05,
+   "ranged_mult": 0.7
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Hullbreaker",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6699": {
+  "key": "voltaic",
+  "energized": {
+   "every": 7,
+   "cur_hp": {
+    "melee": 0.08,
+    "ranged": 0.06
+   },
+   "dtype": "physical",
+   "spell_trigger": true
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Voltaic_Cyclosword",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3094": {
+  "key": "rfc",
+  "energized": {
+   "every": 7,
+   "flat": 40,
+   "dtype": "magic"
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Rapid_Firecannon",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3087": {
+  "key": "statikk",
+  "energized": {
+   "every": 6,
+   "flat": 60,
+   "dtype": "magic"
+  },
+  "note": "공격마다 15 충전 + 이동 충전 → 약 6회 공격마다로 근사",
+  "source": "https://wiki.leagueoflegends.com/en-us/Statikk_Shiv",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6610": {
+  "key": "sundered",
+  "first_crit": {
+   "bonus_total_ad": 0.75,
+   "cd": 10
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Sundered_Sky",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6692": {
+  "key": "eclipse",
+  "two_hits": {
+   "window": 2,
+   "max_hp": {
+    "melee": 0.08,
+    "ranged": 0.05
+   },
+   "cd": 6
+  },
+  "note": "재사용 대기시간 6초는 위키 본문에 없어 이전 값으로 추정",
+  "source": "https://wiki.leagueoflegends.com/en-us/Eclipse",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": false
+ },
+ "3071": {
+  "key": "cleaver",
+  "armor_shred": {
+   "per": 0.06,
+   "max": 5
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Black_Cleaver",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6655": {
+  "key": "luden",
+  "first_spell": {
+   "flat": 150,
+   "ap": 0.1,
+   "cd": 10
+  },
+  "note": "단일 대상: 75(+5%AP) + 남은 메아리 5개 추가 피해 = 2배. 재충전 10초는 추정",
+  "source": "https://wiki.leagueoflegends.com/en-us/Luden%27s_Echo",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": false
+ },
+ "4646": {
+  "key": "stormsurge",
+  "burst": {
+   "pct": 0.25,
+   "window": 2.5,
+   "delay": 2.0,
+   "flat": 125,
+   "ap": 0.1,
+   "cd": 30
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Stormsurge",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "4645": {
+  "key": "shadowflame",
+  "execute_crit": {
+   "below": 0.4,
+   "amp": 0.2
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Shadowflame",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "4633": {
+  "key": "riftmaker",
+  "ramp": {
+   "per_sec": 0.02,
+   "max": 0.08
+  },
+  "bonus_hp_ap": 0.02,
+  "source": "https://wiki.leagueoflegends.com/en-us/Riftmaker",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3118": {
+  "key": "malignance",
+  "on_r": {
+   "total": 180,
+   "ap": 0.15,
+   "dur": 3.0
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Malignance",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3161": {
+  "key": "shojin",
+  "spell_amp": {
+   "per": 0.03,
+   "max": 4,
+   "dur": 6
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Spear_of_Shojin",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3152": {
+  "key": "rocketbelt",
+  "active": {
+   "flat": 135,
+   "ap": 0.15,
+   "dtype": "magic"
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Hextech_Rocketbelt",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3050": {
+  "key": "zeke",
+  "on_r_dot": {
+   "total": 150,
+   "dur": 5.0,
+   "slow": [
+    0.3,
+    5.0
+   ]
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Zeke%27s_Convergence",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "2520": {
+  "key": "bastion",
+  "next_spell_true": {
+   "flat": 40,
+   "per_lethality": 1.5,
+   "cd": 10
+  },
+  "note": "재사용 대기시간 미기재 → 10초로 추정",
+  "source": "https://wiki.leagueoflegends.com/en-us/Bastionbreaker",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": false
+ },
+ "3068": {
+  "key": "sunfire",
+  "aura": {
+   "flat": 20,
+   "bonus_hp": 0.015
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Sunfire_Aegis",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6664": {
+  "key": "hollow",
+  "aura": {
+   "flat": 15,
+   "bonus_hp": 0.01
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Hollow_Radiance",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "2502": {
+  "key": "despair",
+  "pulse": {
+   "every": 4,
+   "bonus_hp": 0.03
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Unending_Despair",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6631": {
+  "key": "stride",
+  "active": {
+   "total_ad": 0.8,
+   "dtype": "physical",
+   "slow": [
+    0.35,
+    3.0
+   ]
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Stridebreaker",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6698": {
+  "key": "profane",
+  "active": {
+   "total_ad": 0.8,
+   "dtype": "physical"
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Profane_Hydra",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3074": {
+  "key": "ravenous",
+  "active": {
+   "total_ad": 0.8,
+   "dtype": "physical"
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Ravenous_Hydra",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6676": {
+  "key": "collector",
+  "execute": 0.05,
+  "source": "https://wiki.leagueoflegends.com/en-us/The_Collector",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "2501": {
+  "key": "overlord",
+  "bonus_hp_ad": 0.025,
+  "source": "https://wiki.leagueoflegends.com/en-us/Overlord%27s_Bloodmail",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6675": {
+  "key": "navori",
+  "cd_refund": 0.15,
+  "source": "https://wiki.leagueoflegends.com/en-us/Navori_Flickerblade",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3032": {
+  "key": "yuntal",
+  "opener_as": {
+   "bonus": 0.3,
+   "dur": 6
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Yun_Tal_Wildarrows",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3073": {
+  "key": "hexplate",
+  "on_r_as": {
+   "bonus": 0.5,
+   "dur": 8
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Experimental_Hexplate",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6694": {
+  "key": "serylda",
+  "low_slow": {
+   "below": 0.5,
+   "pct": 0.3,
+   "dur": 1.0
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Serylda%27s_Grudge",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3157": {
+  "key": "zhonya",
+  "stasis": 2.5,
+  "source": "https://wiki.leagueoflegends.com/en-us/Zhonya%27s_Hourglass",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3053": {
+  "key": "sterak",
+  "low_shield": {
+   "bonus_hp": 0.6,
+   "decay": 0.7
+  },
+  "base_ad_bonus": 0.5,
+  "source": "https://wiki.leagueoflegends.com/en-us/Sterak%27s_Gage",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6673": {
+  "key": "shieldbow",
+  "low_shield": {
+   "lerp": [
+    400,
+    700
+   ],
+   "ranged_mult": 0.8
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Immortal_Shieldbow",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3156": {
+  "key": "maw",
+  "low_shield": {
+   "flat": 200,
+   "bonus_ad": 1.5,
+   "magic_only": true
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Maw_of_Malmortius",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6333": {
+  "key": "deathsdance",
+  "delay": {
+   "melee": 0.3,
+   "ranged": 0.1,
+   "over": 3.0
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Death%27s_Dance",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "6665": {
+  "key": "jaksho",
+  "late_resist": {
+   "after": 5,
+   "pct": 0.3
+  },
+  "source": "https://wiki.leagueoflegends.com/en-us/Jak%27Sho,_The_Protean",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": true
+ },
+ "3026": {
+  "key": "ga",
+  "revive": {
+   "base_hp": 0.5,
+   "stasis": 4
+  },
+  "note": "부활 체력은 기본 체력 50% (단순화)",
+  "source": "https://wiki.leagueoflegends.com/en-us/Guardian_Angel",
+  "checked": "위키 Module:ItemData/data (2026-12-15 확인)",
+  "verified": false
+ },
+ "_runes_unmodeled": {},
+ "3041": {
+  "key": "mejai",
+  "stacks_assumed": 10,
+  "ap_per_stack": 5,
+  "source": "https://wiki.leagueoflegends.com/en-us/Mejai%27s_Soulstealer",
+  "verified": false,
+  "note": "중첩은 게임 상황에 따라 다름. 핵심템 3개 시점 10중첩(주문력 50)으로 가정"
  }
 }

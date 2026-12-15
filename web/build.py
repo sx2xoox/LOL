@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 W = Path(__file__).resolve().parent
 d = json.loads((W / "suggestions.json").read_text("utf-8"))
+d.setdefault("min_gain", 8)
 d["targets"] = [t if isinstance(t, str) else t.get("label", str(t)) for t in d.get("targets", [])]
 data = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 app = (W / "app.js").read_text("utf-8")

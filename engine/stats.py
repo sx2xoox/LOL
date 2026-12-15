@@ -79,6 +79,16 @@ def champion_stats(gd: GameData, champ_key: str, level: int, item_ids: list[str]
         "gold": sum(gd.items[i]["gold"] for i in item_ids),
         "bonus_hp": items["hp"],
     }
+    # 능력치로 바뀌는 아이템 고유 효과
+    if "sterak" in keys:
+        out["bonus_ad"] += 0.5 * base_ad
+    if "overlord" in keys:
+        out["bonus_ad"] += 0.025 * out["bonus_hp"]
+    if "mejai" in keys:
+        out["ap"] += 50 * (1.30 if "rabadon" in keys else 1.0)   # 핵심템 3개 시점 평균 10중첩 가정
+    if "riftmaker" in keys:
+        out["ap"] += 0.02 * out["bonus_hp"] * (1.30 if "rabadon" in keys else 1.0)
+    out["base_hp"] = out["max_hp"] - items["hp"]
     out["ad"] = out["base_ad"] + out["bonus_ad"]
     return out
 

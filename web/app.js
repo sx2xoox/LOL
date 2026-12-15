@@ -1,104 +1,126 @@
-// 뉴메타 연구소: 챔피언 선택 → 새 룬·아이템·스킬 선마 제안 카드
+// 뉴메타 연구소: 라인별 챔피언 목록 → 현재 주력 빌드 + 메타보다 나은 새 빌드
+{
 const D = JSON.parse(document.getElementById("data").textContent);
 const app = document.getElementById("app");
-const ROLES = [["", "전체"], ["TOP", "탑"], ["JUNGLE", "정글"], ["MIDDLE", "미드"], ["BOTTOM", "원딜"], ["SUPPORT", "서폿"]];
-const TYPE = { rune: "룬", item: "아이템", skill: "스킬 선마" };
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const list = Object.entries(D.champions).map(([k, c]) => ({ k, ...c })).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-let q = "", roleF = "";
+const ROLES = [["TOP", "탑"], ["JUNGLE", "정글"], ["MIDDLE", "미드"], ["BOTTOM", "원딜"], ["SUPPORT", "서포터"]];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const IMG = D.icons || {};   // { champ: {Key: "img/champ/Key.png"}, item: {id: ...}, rune: {id: ...} }
+const img = (kind, id, label, cls = "") => IMG[kind] && IMG[kind][id]
+  ? `<img class="ic ${cls}" src="${IMG[kind][id]}" alt="" loading="lazy">`
+  : `<span class="ic ph ${cls}">${esc(String(label).slice(0, 1))}</span>`;
+const list = Object.entries(D.champions).map(([k, c]) => ({ k, ...c }));
+let q = "", role = "TOP";
+try { role = localStorage.getItem("nm-role") || "TOP"; } catch (e) {}
 
 function home() {
   app.innerHTML = `
-    <h1>뉴메타 연구소</h1>
-    <p class="lead">챔피언을 고르면 지금 메타 빌드와 비교해서 시도해 볼 만한 <b>룬 · 아이템 · 스킬 선마</b>를 숫자와 함께 보여 줍니다.</p>
-    <input type="search" id="q" placeholder="챔피언 이름 검색 (예: 티모, 가렌)" value="${esc(q)}">
-    <div class="chips" id="roles">${ROLES.map(([r, n]) => `<button class="chip${r === roleF ? " on" : ""}" data-r="${r}">${n}</button>`).join("")}</div>
-    <div class="grid" id="grid"></div>
+    <header class="hero"><h1>뉴메타 연구소</h1>
+      <p>챔피언을 고르면 지금 많이 쓰는 빌드와, 계산상 그보다 나은 <b>새 빌드(아이템 · 룬 · 스킬 선마)</b>를 보여 줍니다. 더 나은 게 없으면 추천하지 않습니다.</p></header>
+    <input type="search" id="q" placeholder="챔피언 검색 (예: 르블랑, 티모)" value="${esc(q)}" autocomplete="off">
+    <nav class="tabs" id="roles">${ROLES.map(([r, n]) => `<button class="tab${r === role && !q ? " on" : ""}" data-r="${r}">${n}</button>`).join("")}</nav>
+    <div id="list"></div>
     ${method()}`;
   const qi = document.getElementById("q");
-  qi.oninput = () => { q = qi.value.trim(); grid(); };
+  qi.oninput = () => { q = qi.value.trim(); renderList(); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", !q && b.dataset.r === role)); };
   document.getElementById("roles").onclick = e => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    roleF = b.dataset.r; home(); document.getElementById("q").focus();
+    const b = e.target.closest(".tab"); if (!b) return;
+    role = b.dataset.r; q = ""; qi.value = "";
+    try { localStorage.setItem("nm-role", role); } catch (err) {}
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.r === role));
+    renderList();
   };
-  grid();
+  renderList();
 }
 
-function grid() {
-  const g = document.getElementById("grid");
-  const rows = list.filter(c => (!q || c.name.includes(q) || c.k.toLowerCase().includes(q.toLowerCase())) && (!roleF || c.roles.some(r => r.role === roleF)));
-  g.innerHTML = rows.length ? rows.map(c => {
-    const n = c.roles.reduce((s, r) => s + r.suggestions.length, 0);
-    return `<button class="champ" data-k="${c.k}"><b>${esc(c.name)}</b><small>${c.roles.map(r => r.role_ko).join(" · ")} · 제안 ${n}개</small></button>`;
-  }).join("") : `<div class="empty">찾는 챔피언이 없습니다.</div>`;
-  g.onclick = e => { const b = e.target.closest(".champ"); if (b) location.hash = b.dataset.k + (roleF ? "/" + roleF : ""); };
+function renderList() {
+  const box = document.getElementById("list");
+  let rows = [];
+  if (q) {
+    const ql = q.toLowerCase();
+    for (const c of list) if (c.name.includes(q) || c.k.toLowerCase().includes(ql)) for (const r of c.roles) rows.push([c, r]);
+  } else {
+    for (const c of list) for (const r of c.roles) if (r.role === role) rows.push([c, r]);
+  }
+  rows.sort((a, b) => b[1].games - a[1].games);
+  box.innerHTML = rows.length ? `<div class="rows">${rows.map(([c, r]) => `
+    <button class="row" data-k="${esc(c.k)}" data-r="${r.role}">
+      ${img("champ", c.k, c.name, "big")}
+      <span class="nm"><b>${esc(c.name)}</b><small>${r.role_ko} · ${r.games.toLocaleString()}판 · 승률 ${r.wr}%</small></span>
+      <span class="${r.builds.length ? "nb" : "nb none"}">${r.builds.length ? `새 빌드 ${r.builds.length}` : "메타 유지"}</span>
+    </button>`).join("")}</div>` : `<p class="empty">찾는 챔피언이 없습니다.</p>`;
+  box.onclick = e => { const b = e.target.closest(".row"); if (b) location.hash = b.dataset.k + "-" + b.dataset.r.toLowerCase(); };
 }
 
-function fmt(v, unit) {
-  if (unit === "초") return v >= 25 ? "못 잡음" : v.toFixed(1) + "초";
-  if (unit === "배") return v.toFixed(2) + "배";
-  if (unit === "유닛/초") return (v > 0 ? "+" : "") + v;
-  return Math.round(v).toLocaleString();
-}
+const itemChip = (it, isNew) => `<span class="item${isNew ? " new" : ""}">${img("item", it.id, it.name)}<span>${esc(it.name)}${it.calc === false ? `<sup title="고유 효과는 계산에 넣지 못함">*</sup>` : ""}</span></span>`;
+const orderTxt = o => o.split("").map((x, i) => `<b class="sk">${x}</b>${i < 2 ? "<i>›</i>" : ""}`).join("");
 
-function card(s) {
-  const unit = s.rows[0] && s.rows[0].unit;
-  const gold = s.gold != null ? `<span class="verdict">골드 ${s.gold > 0 ? "+" : ""}${s.gold}</span>` : "";
-  return `<div class="card ${s.type}">
-    <div class="top"><span class="badge">${TYPE[s.type]}</span><span class="verdict${s.all_better ? " all" : ""}">${esc(s.verdict)}</span>${gold}</div>
-    <h4>${esc(s.title)}</h4>
-    <ul>${s.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
-    <div class="metric">${esc(s.metric)}</div>
-    <table><tr><th>상대</th><th>지금 메타</th><th>바꾸면</th><th>변화</th></tr>
-    ${s.rows.map(r => {
-      const ch = r.pct != null ? (r.pct > 0 ? "+" : "") + r.pct + "%" : (r.new - r.base > 0 ? "+" : "") + (r.new - r.base);
-      return `<tr><td>${esc(r.target)}</td><td>${fmt(r.base, unit)}</td><td class="${r.better ? "up" : (r.new === r.base ? "" : "down")}">${fmt(r.new, unit)}</td><td class="${r.better ? "up" : (r.new === r.base ? "" : "down")}">${ch}</td></tr>`;
-    }).join("")}</table>
+function buildBlock({ keystone, keystone_id, tree, items, order }, flags = {}) {
+  return `<div class="bld">
+    <div class="ln"><span class="lb">룬</span><span class="item${flags.ks ? " new" : ""}">${img("rune", keystone_id, keystone)}<span>${esc(keystone)}${tree ? ` <small>${esc(tree)}</small>` : ""}</span></span></div>
+    <div class="ln"><span class="lb">아이템</span><span class="its">${items.map(it => itemChip(it, it.new)).join("")}</span></div>
+    <div class="ln"><span class="lb">스킬 선마</span><span class="ord${flags.order ? " new" : ""}">${orderTxt(order)}</span></div>
   </div>`;
 }
 
-function champ(k, role) {
+function fmt(v, unit) { return unit === "배" ? v.toFixed(2) + "배" : Math.round(v).toLocaleString(); }
+
+function card(b) {
+  return `<article class="card">
+    <div class="top"><h4>${esc(b.title)}</h4><span class="gain">메타 대비 +${b.gain}%</span></div>
+    ${buildBlock({ keystone: b.keystone, keystone_id: b.keystone_id, tree: b.tree, items: b.items, order: b.order }, { ks: b.ks_new, order: b.order_new })}
+    <ul class="why">${b.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+    <details><summary>${esc(b.metric)} · 상대별 숫자</summary>
+      <table><tr><th>상대</th><th>지금 빌드</th><th>새 빌드</th></tr>
+      ${b.rows.map(r => `<tr><td>${esc(r.target)}</td><td>${fmt(r.base, r.unit)}</td><td class="${r.better ? "up" : "down"}">${fmt(r.new, r.unit)}</td></tr>`).join("")}</table>
+    </details>
+  </article>`;
+}
+
+function champ(k, rk) {
   const c = D.champions[k];
   if (!c) { location.hash = ""; return; }
-  const r = c.roles.find(x => x.role === role) || c.roles[0];
+  const r = c.roles.find(x => x.role.toLowerCase() === rk) || c.roles[0];
   const m = r.meta;
+  const opts = m.options.filter(o => !m.items.some(i => i.id === o.id));
+  const start = [];
+  for (const it of m.start) { const f = start.find(x => x.id === it.id); f ? f.n++ : start.push({ ...it, n: 1 }); }
+  start.forEach(x => { if (x.n > 1) x.name += " ×" + x.n; });
   app.innerHTML = `
-    <button class="back" id="back">← 챔피언 목록</button>
-    <div class="head"><h2>${esc(c.name)}</h2><span class="note">${esc(k)}</span></div>
-    <div class="tabs">${c.roles.map(x => `<button class="chip${x.role === r.role ? " on" : ""}" data-r="${x.role}">${x.role_ko} · ${x.games.toLocaleString()}판 · 승률 ${x.wr}%</button>`).join("")}</div>
-    <div class="box"><h3>지금 메타 (${esc(D.source)})</h3>
-      <dl class="kv">
-        <dt>룬 핵심</dt><dd>${esc(m.keystone)}</dd>
-        <dt>핵심 템</dt><dd>${m.items.map(esc).join(" → ")}</dd>
-        ${m.options.length ? `<dt>후속 템</dt><dd>${m.options.map(esc).join(", ")}</dd>` : ""}
-        <dt>스킬 선마</dt><dd>${m.order.split("").join(" → ")}</dd>
-        <dt>시작 템</dt><dd>${m.start.map(esc).join(", ")}</dd>
-      </dl></div>
-    <h3 style="margin:22px 0 0">시도해 볼 만한 변화 ${r.suggestions.length}개</h3>
-    ${r.suggestions.length ? r.suggestions.map(card).join("") : `<div class="empty">계산상 메타보다 확실히 나은 변화를 찾지 못했습니다. 지금 메타가 이 챔피언에 잘 맞는다는 뜻일 수 있습니다.</div>`}
-    ${r.notes.length || r.kit !== "hand" ? `<p class="note">${r.notes.map(esc).join(" ")}</p>` : ""}
+    <button class="back" id="back">← 목록</button>
+    <header class="ch">${img("champ", k, c.name, "huge")}<div><h2>${esc(c.name)}</h2>
+      <nav class="tabs sm">${c.roles.map(x => `<button class="tab${x.role === r.role ? " on" : ""}" data-r="${x.role}">${x.role_ko} <small>${x.wr}%</small></button>`).join("")}</nav></div></header>
+    <section><h3>지금 주로 쓰는 빌드</h3>
+      <p class="src">${esc(D.source)} · ${r.games.toLocaleString()}판 · 승률 ${r.wr}%</p>
+      <div class="card meta">${buildBlock({ keystone: m.keystone, keystone_id: m.keystone_id, tree: m.tree, items: m.items, order: m.order })}
+      ${start.length ? `<div class="ln"><span class="lb">시작</span><span class="its">${start.map(it => itemChip(it)).join("")}</span></div>` : ""}
+      ${opts.length ? `<div class="ln"><span class="lb">후반 선택</span><span class="its">${opts.map(it => itemChip(it)).join("")}</span></div>` : ""}
+      </div></section>
+    <section><h3>추천 새 빌드</h3>
+      ${r.builds.length ? r.builds.map(card).join("") : `<p class="empty">계산해 보니 지금 빌드보다 확실히 나은 조합이 없습니다. 지금 빌드를 그대로 쓰는 게 좋습니다.</p>`}
+      ${r.notes.length ? `<p class="note">${r.notes.map(esc).join(" ")}</p>` : ""}
+    </section>
     ${method()}`;
   document.getElementById("back").onclick = () => { location.hash = ""; };
-  app.querySelector(".tabs").onclick = e => { const b = e.target.closest(".chip"); if (b) location.hash = k + "/" + b.dataset.r; };
+  app.querySelector(".ch .tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) location.hash = k + "-" + b.dataset.r.toLowerCase(); };
   window.scrollTo(0, 0);
 }
 
 function method() {
-  return `<details><summary>어떻게 계산했나요?</summary>
-    <p>현재 메타는 ${esc(D.source)} 통계의 가장 많이 쓰는 룬·아이템·스킬 순서입니다. 패치 ${esc(D.riot_patch)} (Data Dragon ${esc(D.patch)}).</p>
-    <p>제안은 네 가지 상대 ${D.targets.map(esc).join(", ")}를 놓고 같은 조건에서 하나만 바꿔 계산했습니다.</p>
-    <ul>
-      <li><b>스킬 선마</b>: 레벨 9에서 가장 좋은 짧은 딜교(스킬 + 평타)를 20초 동안 반복했을 때 넣는 피해.</li>
-      <li><b>룬</b>: 레벨 6 라인전 20초 딜교 피해, 또는 아이템 3개 레벨 11 올인 처치 시간. 신속(난입)은 카이팅 여유로 봅니다.</li>
-      <li><b>아이템</b>: 핵심 템 하나를 바꾼 뒤 1:1 결투 우위 = 상대가 나를 잡는 시간 ÷ 내가 상대를 잡는 시간. 높을수록 유리합니다.</li>
-    </ul>
-    <p>한계: 스킬 수치는 공개 데이터에서 자동 변환한 근사치라 일부 스킬(변신, 충전, 소환물 등)이 빠질 수 있습니다. 아이템 고유 효과와 일부 룬(기민한 발놀림, 여진, 수호자, 빙결 강화, 봉인 풀린 주문서)은 계산하지 않거나 같은 조건끼리만 비교했습니다. 숫자는 "해볼 만한 후보"를 고르는 용도이고, 실제 게임에서 확인이 필요합니다.</p>
+  return `<details class="how"><summary>어떻게 계산했나요?</summary>
+    <p>지금 빌드는 ${esc(D.source)} 통계에서 가장 많이 쓰는 룬 핵심, 핵심 아이템, 스킬 선마입니다. 패치 ${esc(D.riot_patch)}.</p>
+    <p>새 빌드는 지금 빌드에서 출발해 아이템 칸, 룬 핵심, 스킬 선마를 하나씩 바꿔 보며 점수가 오르는 쪽으로 찾았습니다. 상대는 ${D.targets.map(esc).join(", ")}입니다.</p>
+    <ul><li><b>1:1 결투형</b>: 상대가 나를 잡는 시간 ÷ 내가 상대를 잡는 시간 (레벨 11, 신발 + 아이템 3개).</li>
+    <li><b>라인전 딜교형</b>: 레벨 9에 첫 아이템으로 짧은 딜교(스킬 + 평타)를 20초 동안 반복한 피해. 결투 우위가 10% 넘게 떨어지면 버립니다.</li></ul>
+    <p>추천 조건: 메타보다 ${D.min_gain}% 이상 좋아야 하고, 챔피언 성향에 맞는 아이템만 씁니다 (AP 계수가 없는 AD 챔피언에게 AP 아이템을 넣지 않는 식). 이동 불가 기술이 있는 챔피언에게만 여진·빙결 강화를 고려합니다.</p>
+    <p>한계: 스킬 수치는 공개 데이터를 자동 변환한 근사치라 변신·충전형 스킬은 빠질 수 있습니다. 아이템 이름 옆 <b>*</b>는 고유 효과를 계산하지 못한 아이템입니다. 봉인 풀린 주문서는 전투 계산 대상이 아닙니다.</p>
   </details>`;
 }
 
 function route() {
-  const [k, r] = decodeURIComponent(location.hash.slice(1)).split("/");
-  k ? champ(k, r) : home();
+  const h = decodeURIComponent(location.hash.slice(1));
+  const i = h.lastIndexOf("-");
+  if (h && i > 0) champ(h.slice(0, i), h.slice(i + 1)); else if (h && D.champions[h]) champ(h, ""); else home();
 }
 window.addEventListener("hashchange", route);
 route();
+}

@@ -80,6 +80,15 @@ class SimTest(unittest.TestCase):
         b = self.run_sim(["3006", "3153", "3124"])
         self.assertLess(b.ttk, a.ttk)
 
+    def test_deathfire_burns_from_q(self):
+        r = simulate(self.gd, "Vayne", 11, ["3006", "3153"], self.t, self.t["items"][:3], {"as": 0.1}, Options(), "deathfire")
+        self.assertGreater(r.by_source.get("죽음불꽃 손길", 0), 0)
+
+    def test_lethal_tempo_speeds_up(self):
+        a = simulate(self.gd, "Vayne", 11, ["3006", "3153"], self.t, self.t["items"][:3], {"as": 0.1}, Options())
+        b = simulate(self.gd, "Vayne", 11, ["3006", "3153"], self.t, self.t["items"][:3], {"as": 0.1}, Options(), "lethal_tempo")
+        self.assertLess(b.ttk, a.ttk)
+
     def test_guinsoo_phantom_hits(self):
         r = self.run_sim(["3006", "3124"])
         # 구인수 마법 피해 횟수 = 공격 횟수 + 유령 적중 (7번째부터 3타마다)

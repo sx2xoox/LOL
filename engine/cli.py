@@ -19,10 +19,11 @@ def _fmt_ttk(r: Result) -> str:
     return f"{r.ttk:.2f}초" if r.ttk is not None else "20초+"
 
 
-def _run(gd, spec, items, target, stage, opt):
+def _run(gd, spec, items, target, stage, opt, keystone=None):
     level = int(spec["stage_levels"][str(stage)])
     t_items = target["items"][:stage]
-    return simulate(gd, spec["champion"], level, items, target, t_items, spec.get("runes_as_stats"), opt)
+    ks = keystone if keystone is not None else spec.get("keystone")
+    return simulate(gd, spec["champion"], level, items, target, t_items, spec.get("runes_as_stats"), opt, ks or None)
 
 
 def _names(gd, ids):
@@ -64,11 +65,12 @@ def cmd_compare(args):
         base = None
         for b in builds:
             items = [gd.item_id(i) for i in b["items"][:stage]]
-            r = _run(gd, spec, items, target, stage, opt)
+            r = _run(gd, spec, items, target, stage, opt, b.get("keystone"))
             if base is None and b.get("tag") == "meta":
                 base = r
             tag = "🧪 " if b.get("tag") == "experimental" else ""
-            out.append(row(gd, f"{tag}{b['label']}", r, base if r is not base else None))
+            ks_name = gd.runes.get(b.get("keystone") or spec.get("keystone") or "", {}).get("name", "룬 핵심 없음")
+            out.append(row(gd, f"{tag}{b['label']} · {ks_name}", r, base if r is not base else None))
             as_json.append({"stage": stage, "build": b["id"], "ttk": r.ttk, "window_damage": r.window_damage,
                             "slow_uptime": r.slow_uptime, "kite_margin": r.kite_margin, "gold": r.attacker["gold"],
                             "by_source": r.by_source})
@@ -77,7 +79,7 @@ def cmd_compare(args):
             out.append("<details><summary>피해 출처 내역 (5초가 아닌 처치까지 누적)</summary>\n")
             for b in builds:
                 items = [gd.item_id(i) for i in b["items"][:stage]]
-                r = _run(gd, spec, items, target, stage, opt)
+                r = _run(gd, spec, items, target, stage, opt, b.get("keystone"))
                 parts = ", ".join(f"{k} {v:,.0f}" for k, v in sorted(r.by_source.items(), key=lambda x: -x[1]))
                 out.append(f"- **{b['label']}**: {parts}")
             out.append("\n</details>\n")
@@ -100,7 +102,8 @@ def cmd_explore(args):
 
     # 기준선: 첫 메타 빌드
     meta_build = next(b for b in spec["builds"] if b.get("tag") == "meta")
-    base = _run(gd, spec, [gd.item_id(i) for i in meta_build["items"][:stage]], target, stage, opt)
+    ks = args.keystone or meta_build.get("keystone")
+    base = _run(gd, spec, [gd.item_id(i) for i in meta_build["items"][:stage]], target, stage, opt, meta_build.get("keystone"))
 
     cands = []
     for bt in boots:
@@ -108,7 +111,7 @@ def cmd_explore(args):
             if any(len(g & set(combo)) > 1 for g in groups):
                 continue
             items = [bt, *combo]
-            r = _run(gd, spec, items, target, stage, opt)
+            r = _run(gd, spec, items, target, stage, opt, ks)
             cands.append((items, r))
 
     def score(r: Result) -> float:
@@ -171,6 +174,7 @@ def main(argv=None):
     e.add_argument("--stage", type=int, default=3)
     e.add_argument("--objective", choices=["ttk", "kite", "balanced"], default="balanced")
     e.add_argument("--top", type=int, default=15)
+    e.add_argument("--keystone", default=None, help="탐색에 쓸 룬 핵심 (lethal_tempo, deathfire). 기본: 메타 빌드의 룬")
     e.add_argument("--min-novelty", type=int, default=0, help="메타에 없는 아이템이 최소 몇 개 들어가야 하는지")
     e.set_defaults(fn=cmd_explore)
 

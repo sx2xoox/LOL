@@ -41,6 +41,7 @@ class GameData:
                         ch[k] = v
         effects = json.loads((DATA / "item_effects.json").read_text("utf-8"))
         effects.pop("_meta", None)
+        self.runes: dict[str, dict] = effects.pop("_runes", {})
         self.effects: dict[str, dict] = effects
         self._by_name = {v["name"].replace(" ", ""): k for k, v in self.items.items()}
 

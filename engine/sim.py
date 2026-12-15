@@ -60,7 +60,8 @@ def _lerp_level(lo: float, hi: float, level: int) -> float:
 
 
 def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def: dict,
-             target_items: list[str], extra: dict | None = None, opt: Options | None = None) -> Result:
+             target_items: list[str], extra: dict | None = None, opt: Options | None = None,
+             keystone: str | None = None) -> Result:
     opt = opt or Options()
     a = champion_stats(gd, champ, level, items, extra)
     tgt_champ = gd.champion_key(target_def["champion"])
@@ -70,6 +71,9 @@ def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def:
     ak, tk = a["item_keys"], t["item_keys"]
     eff = {gd.effects[i]["key"]: gd.effects[i] for i in items if i in gd.effects}
     ranged = not a["melee"]
+    rune = gd.runes.get(keystone) if keystone else None
+    lt_stacks = 0
+    df = {"end": -1.0, "next": 0.0, "start": 0.0}  # 죽음불꽃 손길 화상 상태
 
     shield = t["max_hp"] * target_def.get("shield_pct_max_hp", 0.0)
     pool = t["max_hp"] + shield
@@ -140,6 +144,11 @@ def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def:
             add_slow(now, e["pct"], e["dur"])
         if from_item_dot:
             return
+        if keystone == "deathfire":
+            if now > df["end"]:
+                df["start"] = now
+                df["next"] = now + rune["tick"]
+            df["end"] = now + rune["dur_spell"]
         for key in ("liandry", "blackfire"):
             if key in ak:
                 e = eff[key]
@@ -197,6 +206,18 @@ def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def:
             if b.next_tick > b.end + 1e-9:
                 del burns[key]
 
+        # 죽음불꽃 손길 틱
+        if keystone == "deathfire":
+            while df["next"] <= now + 1e-9 and df["next"] <= df["end"] + 1e-9:
+                tick_t = df["next"]
+                lo, hi = rune["base_per_tick"]
+                bonus_ad = a["bonus_ad"] + kit.bonus_ad(tick_t)
+                dmg = _lerp_level(lo, hi, level) + rune["bonus_ad_per_tick"] * bonus_ad + rune["ap_per_tick"] * current_ap()
+                if tick_t - df["start"] >= rune["linger_after"] - 1e-9:
+                    dmg *= 1 + rune["linger_amp"]
+                deal(tick_t, dmg, "magic", "죽음불꽃 손길")
+                df["next"] += rune["tick"]
+
         # 기본 공격
         if now + 1e-9 >= next_attack:
             attacks += 1
@@ -223,7 +244,18 @@ def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def:
                 dmg = _lerp_level(lo, hi, level) * (1 + eff["kraken"]["missing_hp_amp_max"] * missing)
                 deal(now, dmg, "physical", "크라켄 학살자")
 
+            if keystone == "lethal_tempo":
+                if lt_stacks >= rune["max_stacks"]:
+                    lo, hi = rune["bolt"]["melee" if a["melee"] else "ranged"]
+                    bonus_as_now = a["bonus_as"] + lt_stacks * rune["as_per_stack"]["melee" if a["melee"] else "ranged"] \
+                        + ((eff["guinsoo"]["as_stack"] * guinsoo_stacks) if "guinsoo" in ak else 0.0)
+                    dmg = _lerp_level(lo, hi, level) * (1 + rune["bolt_bonus_as_scaling"] * bonus_as_now)
+                    dtype = "magic" if a["ap"] > a["bonus_ad"] else "physical"
+                    deal(now, dmg, dtype, "치명적 속도")
+                lt_stacks = min(lt_stacks + 1, rune["max_stacks"])
             extra_as = (eff["guinsoo"]["as_stack"] * guinsoo_stacks) if "guinsoo" in ak else 0.0
+            if keystone == "lethal_tempo":
+                extra_as += lt_stacks * rune["as_per_stack"]["melee" if a["melee"] else "ranged"]
             next_attack = now + 1.0 / attack_speed(a, extra_as, as_mult)
 
         # 둔화 적분

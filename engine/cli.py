@@ -1,0 +1,185 @@
+"""명령줄 도구.
+
+  python3 -m engine compare builds/vayne_top.json --target malphite_armor --stages 2,3,4
+  python3 -m engine explore builds/vayne_top.json --target malphite_armor --stage 3 --objective balanced --top 15
+  python3 -m engine items            # 스냅샷 아이템 목록
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import sys
+
+from .data import GameData, load_json, load_target
+from .sim import Options, Result, simulate
+
+
+def _fmt_ttk(r: Result) -> str:
+    return f"{r.ttk:.2f}초" if r.ttk is not None else "20초+"
+
+
+def _run(gd, spec, items, target, stage, opt):
+    level = int(spec["stage_levels"][str(stage)])
+    t_items = target["items"][:stage]
+    return simulate(gd, spec["champion"], level, items, target, t_items, spec.get("runes_as_stats"), opt)
+
+
+def _names(gd, ids):
+    return " → ".join(gd.items[i]["name"] for i in ids)
+
+
+def row(gd, label, r: Result, base: Result | None = None) -> str:
+    gold = r.attacker["gold"]
+    dpg = r.window_damage / gold * 1000 if gold else 0
+    delta = ""
+    if base is not None and base.ttk and r.ttk:
+        d = (r.ttk - base.ttk) / base.ttk * 100
+        delta = f" ({d:+.0f}%)"
+    return (f"| {label} | {gold:,} | {_fmt_ttk(r)}{delta} | {r.window_damage:,.0f} | {dpg:,.0f} | "
+            f"{r.slow_uptime*100:.0f}% | {r.kite_margin:+.0f} | {r.ehp_phys:,.0f} | {r.ehp_magic:,.0f} |")
+
+
+HEADER = ("| 빌드 | 골드 | 처치 시간(TTK) | 5초 피해 | 1000골드당 피해 | 둔화 가동률 | 카이팅 여유(유닛/초) | 물리 유효체력 | 마법 유효체력 |\n"
+          "|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+
+
+def cmd_compare(args):
+    gd = GameData(args.patch)
+    spec = load_json(args.builds)
+    target = load_target(args.target)
+    opt = Options(use_r=not args.no_r, rylai_from_item_dot=args.rylai_item_dot)
+    builds = spec["builds"]
+    if args.only:
+        keep = set(args.only.split(","))
+        builds = [b for b in builds if b["id"] in keep]
+    out = []
+    out.append(f"## {spec['champion']} vs {target['label']} (패치 {gd.patch}, R {'사용' if opt.use_r else '미사용'})\n")
+    as_json = []
+    for stage in [int(s) for s in args.stages.split(",")]:
+        lvl = spec["stage_levels"][str(stage)]
+        t_items = target["items"][:stage]
+        out.append(f"### 아이템 {stage}개 시점 (레벨 {lvl}) · 상대: {_names(gd, t_items)}\n")
+        out.append(HEADER)
+        base = None
+        for b in builds:
+            items = [gd.item_id(i) for i in b["items"][:stage]]
+            r = _run(gd, spec, items, target, stage, opt)
+            if base is None and b.get("tag") == "meta":
+                base = r
+            tag = "🧪 " if b.get("tag") == "experimental" else ""
+            out.append(row(gd, f"{tag}{b['label']}", r, base if r is not base else None))
+            as_json.append({"stage": stage, "build": b["id"], "ttk": r.ttk, "window_damage": r.window_damage,
+                            "slow_uptime": r.slow_uptime, "kite_margin": r.kite_margin, "gold": r.attacker["gold"],
+                            "by_source": r.by_source})
+        out.append("")
+        if args.breakdown:
+            out.append("<details><summary>피해 출처 내역 (5초가 아닌 처치까지 누적)</summary>\n")
+            for b in builds:
+                items = [gd.item_id(i) for i in b["items"][:stage]]
+                r = _run(gd, spec, items, target, stage, opt)
+                parts = ", ".join(f"{k} {v:,.0f}" for k, v in sorted(r.by_source.items(), key=lambda x: -x[1]))
+                out.append(f"- **{b['label']}**: {parts}")
+            out.append("\n</details>\n")
+    if args.json:
+        print(json.dumps(as_json, ensure_ascii=False, indent=1))
+    else:
+        print("\n".join(out))
+
+
+def cmd_explore(args):
+    gd = GameData(args.patch)
+    spec = load_json(args.builds)
+    target = load_target(args.target)
+    opt = Options(use_r=not args.no_r, rylai_from_item_dot=args.rylai_item_dot)
+    stage = args.stage
+    pool = [gd.item_id(i) for i in spec["explore_pool"]]
+    boots = [gd.item_id(i) for i in spec["explore_boots"]]
+    meta = set(spec.get("meta_items", []))
+    groups = [set(g) for g in spec.get("unique_groups", [])]
+
+    # 기준선: 첫 메타 빌드
+    meta_build = next(b for b in spec["builds"] if b.get("tag") == "meta")
+    base = _run(gd, spec, [gd.item_id(i) for i in meta_build["items"][:stage]], target, stage, opt)
+
+    cands = []
+    for bt in boots:
+        for combo in itertools.combinations(pool, stage - 1):
+            if any(len(g & set(combo)) > 1 for g in groups):
+                continue
+            items = [bt, *combo]
+            r = _run(gd, spec, items, target, stage, opt)
+            cands.append((items, r))
+
+    def score(r: Result) -> float:
+        ttk = r.ttk or 25.0
+        if args.objective == "ttk":
+            return -ttk
+        if args.objective == "kite":
+            return r.kite_margin
+        # balanced: 처치 시간 단축 + 카이팅 여유 + 생존(물리 유효체력) 을 기준선 대비 비율로
+        bttk = base.ttk or 25.0
+        return (bttk / ttk - 1) * 1.0 + (r.kite_margin - base.kite_margin) / 100 * 0.6 + (r.ehp_phys / base.ehp_phys - 1) * 0.4
+
+    cands.sort(key=lambda c: score(c[1]), reverse=True)
+    lvl = spec["stage_levels"][str(stage)]
+    print(f"## 조합 탐색: {spec['champion']} vs {target['label']} · 아이템 {stage}개(레벨 {lvl}) · 목표 {args.objective}")
+    print(f"후보 {len(cands):,}개 계산. 기준선 = {meta_build['label']}: TTK {_fmt_ttk(base)}, 카이팅 {base.kite_margin:+.0f}\n")
+    print("| 순위 | 조합 | 비주류 아이템 수 | 골드 | TTK | 5초 피해 | 둔화 가동률 | 카이팅 여유 | 물리 유효체력 |")
+    print("|---:|---|---:|---:|---:|---:|---:|---:|---:|")
+    shown = 0
+    for items, r in cands:
+        novelty = sum(1 for i in items[1:] if i not in meta)
+        if novelty < args.min_novelty:
+            continue
+        shown += 1
+        print(f"| {shown} | {_names(gd, items)} | {novelty} | {r.attacker['gold']:,} | {_fmt_ttk(r)} | {r.window_damage:,.0f} | "
+              f"{r.slow_uptime*100:.0f}% | {r.kite_margin:+.0f} | {r.ehp_phys:,.0f} |")
+        if shown >= args.top:
+            break
+
+
+def cmd_items(args):
+    gd = GameData(args.patch)
+    for k, v in gd.items.items():
+        eff = gd.effects.get(k, {})
+        mark = "효과모델O" if eff else ""
+        print(f"{k}\t{v['name']}\t{v['gold']}\t{json.dumps(v['stats'], ensure_ascii=False)}\t{mark}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="engine", description="리그오브레전드 뉴메타 빌드 시뮬레이터")
+    p.add_argument("--patch", default=None, help="data/snapshot 아래 패치 폴더 (기본: 최신)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def common(sp):
+        sp.add_argument("builds")
+        sp.add_argument("--target", required=True)
+        sp.add_argument("--no-r", action="store_true", help="R(궁극기) 없이 계산")
+        sp.add_argument("--rylai-item-dot", action="store_true", help="라일라이가 아이템 화상 틱에도 재적용된다고 가정")
+
+    c = sub.add_parser("compare", help="빌드 파일의 빌드들을 단계별로 비교")
+    common(c)
+    c.add_argument("--stages", default="2,3,4")
+    c.add_argument("--only", default=None, help="비교할 빌드 id 쉼표 목록")
+    c.add_argument("--breakdown", action="store_true")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(fn=cmd_compare)
+
+    e = sub.add_parser("explore", help="아이템 풀에서 모든 조합을 계산해 상위 빌드 탐색")
+    common(e)
+    e.add_argument("--stage", type=int, default=3)
+    e.add_argument("--objective", choices=["ttk", "kite", "balanced"], default="balanced")
+    e.add_argument("--top", type=int, default=15)
+    e.add_argument("--min-novelty", type=int, default=0, help="메타에 없는 아이템이 최소 몇 개 들어가야 하는지")
+    e.set_defaults(fn=cmd_explore)
+
+    i = sub.add_parser("items", help="스냅샷 아이템 목록")
+    i.set_defaults(fn=cmd_items)
+
+    args = p.parse_args(argv)
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

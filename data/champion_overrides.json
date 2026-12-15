@@ -1,0 +1,14 @@
+{
+ "_meta": {
+  "about": "Data Dragon에 없거나 0으로 비어 있는 챔피언 값. GameData가 로딩할 때 스냅샷 위에 덮어씁니다.",
+  "checked_at": "2026-12-15"
+ },
+ "Vayne": {
+  "windup": 0.17544,
+  "as_ratio": 0.658,
+  "stats": {
+   "attackdamageperlevel": 2.35
+  },
+  "source": "https://wiki.leagueoflegends.com/Vayne"
+ }
+}

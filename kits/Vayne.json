@@ -1,0 +1,20 @@
+{
+ "champion": "Vayne",
+ "name": "베인",
+ "source": "https://wiki.leagueoflegends.com/Vayne",
+ "checked_at": "2026-12-14",
+ "notes": "Q 강화 공격은 기본 공격 부분까지 스킬 피해(spell). W는 부가 피해(proc)라 스킬 효과를 발동하지 않음. W 중첩은 기본 공격 적중과 E로 쌓임.",
+ "skill_orders": {"QWE": "Q 선마 → W (메타)", "QEW": "Q 선마 → E", "EQW": "E 선마 → Q", "WQE": "W 선마 → Q"},
+ "default_order": "QWE",
+ "passive": {"ms_flat": 30, "ms_flat_while": {"R": 90}},
+ "abilities": {
+  "Q": {"name": "구르기", "kind": "empower", "cd": [6, 5, 4, 3, 2], "dmg": {"total_ad": [0.85, 0.95, 1.05, 1.15, 1.25], "ap": 0.5},
+        "dtype": "physical", "spell": true, "cd_mult_while": {"R": [0.7, 0.6, 0.5]}},
+  "W": {"name": "은화살", "kind": "stack_proc", "every": 3, "pct_max_hp": [0.04, 0.055, 0.07, 0.085, 0.10], "min": [40, 55, 70, 85, 100],
+        "dtype": "true", "spell": false, "stack_from": ["attack", "E"]},
+  "E": {"name": "선고", "kind": "nuke", "cd": [20, 18, 16, 14, 12], "cast_time": 0.25, "dmg": {"flat": [50, 85, 120, 155, 190], "bonus_ad": 0.5},
+        "dtype": "physical", "spell": true, "note": "벽꿍 추가 피해와 기절은 계산하지 않음"},
+  "R": {"name": "결전의 시간", "kind": "steroid", "cd": [100, 85, 70], "duration": [8, 10, 12], "stats": {"ad": [35, 50, 65]}}
+ },
+ "trade_combos": {"Q평": ["Q", "A"], "Q평E": ["Q", "A", "E"], "평Q평E": ["A", "Q", "A", "E"]}
+}

@@ -27,8 +27,8 @@
 
 ```bash
 python3 -m engine items                                     # 스냅샷 아이템 / 효과 모델 여부
-python3 -m engine compare builds/vayne_top.json --target malphite_armor --stages 2,3,4 --breakdown
-python3 -m engine explore builds/vayne_top.json --target olaf_bruiser --stage 3 --objective balanced --min-novelty 1
+python3 -m engine compare builds/vayne.json --target malphite_armor --stages 2,3,4 --breakdown
+python3 -m engine explore builds/vayne.json --target olaf_bruiser --stage 3 --objective balanced --min-novelty 1
 python3 -m unittest discover -s tests                       # 테스트
 ```
 

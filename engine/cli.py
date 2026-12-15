@@ -1,7 +1,7 @@
 """명령줄 도구.
 
-  python3 -m engine compare builds/vayne_top.json --target malphite_armor --stages 2,3,4
-  python3 -m engine explore builds/vayne_top.json --target malphite_armor --stage 3 --objective balanced --top 15
+  python3 -m engine compare builds/vayne.json --target malphite_armor --stages 2,3,4
+  python3 -m engine explore builds/vayne.json --target malphite_armor --stage 3 --objective balanced --top 15
   python3 -m engine items            # 스냅샷 아이템 목록
 """
 from __future__ import annotations
@@ -12,18 +12,18 @@ import json
 import sys
 
 from .data import GameData, load_json, load_target
-from .sim import Options, Result, simulate
+from .sim import Combat, Options, Result, simulate
 
 
 def _fmt_ttk(r: Result) -> str:
     return f"{r.ttk:.2f}초" if r.ttk is not None else "20초+"
 
 
-def _run(gd, spec, items, target, stage, opt, keystone=None):
+def _run(gd, spec, items, target, stage, opt, keystone=None, order=None):
     level = int(spec["stage_levels"][str(stage)])
     t_items = target["items"][:stage]
     ks = keystone if keystone is not None else spec.get("keystone")
-    return simulate(gd, spec["champion"], level, items, target, t_items, spec.get("runes_as_stats"), opt, ks or None)
+    return simulate(gd, spec["champion"], level, items, target, t_items, spec.get("runes_as_stats"), opt, ks or None, order)
 
 
 def _names(gd, ids):
@@ -65,7 +65,7 @@ def cmd_compare(args):
         base = None
         for b in builds:
             items = [gd.item_id(i) for i in b["items"][:stage]]
-            r = _run(gd, spec, items, target, stage, opt, b.get("keystone"))
+            r = _run(gd, spec, items, target, stage, opt, b.get("keystone"), b.get("order"))
             if base is None and b.get("tag") == "meta":
                 base = r
             tag = "🧪 " if b.get("tag") == "experimental" else ""
@@ -79,7 +79,7 @@ def cmd_compare(args):
             out.append("<details><summary>피해 출처 내역 (5초가 아닌 처치까지 누적)</summary>\n")
             for b in builds:
                 items = [gd.item_id(i) for i in b["items"][:stage]]
-                r = _run(gd, spec, items, target, stage, opt, b.get("keystone"))
+                r = _run(gd, spec, items, target, stage, opt, b.get("keystone"), b.get("order"))
                 parts = ", ".join(f"{k} {v:,.0f}" for k, v in sorted(r.by_source.items(), key=lambda x: -x[1]))
                 out.append(f"- **{b['label']}**: {parts}")
             out.append("\n</details>\n")
@@ -91,7 +91,7 @@ def cmd_compare(args):
 
 def cmd_explore(args):
     gd = GameData(args.patch)
-    spec = load_json(args.builds)
+    spec = load_json(args.builds) if args.builds.endswith(".json") else gd.auto_spec(args.builds)
     target = load_target(args.target)
     opt = Options(use_r=not args.no_r, rylai_from_item_dot=args.rylai_item_dot)
     stage = args.stage
@@ -142,6 +142,36 @@ def cmd_explore(args):
             break
 
 
+def cmd_trade(args):
+    """라인전 짧은 딜교 비교: 레벨 × 룬 × 선마 순서 × 콤보."""
+    gd = GameData(args.patch)
+    champ = gd.champion_key(args.champ)
+    target = load_target(args.target)
+    kit = gd.kit(champ)
+    combos = (kit or {}).get("trade_combos", {"평타 2회": ["A", "A"]})
+    if args.combos:
+        combos = {c: combos[c] for c in args.combos.split(",")}
+    orders = args.orders.split(",") if args.orders else [(kit or {}).get("default_order", "QWE")]
+    keystones = args.keystones.split(",")
+    items = [gd.item_id(i) for i in args.items.split(",")] if args.items else []
+    t_items = [gd.item_id(i) for i in args.target_items.split(",")] if args.target_items else []
+    extra = json.loads(args.extra) if args.extra else {"adaptive": 9}
+    print(f"## 짧은 딜교: {gd.champion(champ)['name']} vs {target.get('label', target['champion'])}")
+    print(f"내 아이템: {_names(gd, items) or '없음'} · 상대 아이템: {_names(gd, t_items) or '없음'} · 1회 피해에는 빠진 뒤 화상 피해까지 포함. 20초 라인전은 딜교 간격을 재사용 주기와 5초 중 긴 쪽으로 가정\n")
+    print("| 레벨 | 룬 핵심 | 선마 | 콤보 | 스킬 등급 | 1회 피해 | 상대 체력 % | 그중 빠진 뒤 피해 | 재사용 주기 | 20초 라인전 피해 (횟수) |")
+    print("|---:|---|---|---|---|---:|---:|---:|---:|---:|")
+    opt = Options(use_r=False)
+    for lv in [int(x) for x in args.levels.split(",")]:
+        for ks in keystones:
+            for od in orders:
+                for name, combo in combos.items():
+                    c = Combat(gd, champ, lv, items, target, t_items, extra, opt, ks if ks != "none" else None, od)
+                    r = c.trade(combo)
+                    ksn = gd.runes.get(ks, {}).get("name", "없음")
+                    print(f"| {lv} | {ksn} | {od} | {name} | {c.kit.describe().split(' · ')[-1]} | {r.damage:,.0f} | {r.pct_hp*100:.1f}% | "
+                          f"{r.after:,.0f} | {r.cycle:.1f}초 | {r.lane20:,.0f} ({r.trades20}회) |")
+
+
 def cmd_items(args):
     gd = GameData(args.patch)
     for k, v in gd.items.items():
@@ -169,7 +199,7 @@ def main(argv=None):
     c.add_argument("--json", action="store_true")
     c.set_defaults(fn=cmd_compare)
 
-    e = sub.add_parser("explore", help="아이템 풀에서 모든 조합을 계산해 상위 빌드 탐색")
+    e = sub.add_parser("explore", help="아이템 풀에서 모든 조합을 계산해 상위 빌드 탐색 (builds 자리에 챔피언 이름을 쓰면 역할군 풀 사용)")
     common(e)
     e.add_argument("--stage", type=int, default=3)
     e.add_argument("--objective", choices=["ttk", "kite", "balanced"], default="balanced")
@@ -177,6 +207,18 @@ def main(argv=None):
     e.add_argument("--keystone", default=None, help="탐색에 쓸 룬 핵심 (lethal_tempo, deathfire). 기본: 메타 빌드의 룬")
     e.add_argument("--min-novelty", type=int, default=0, help="메타에 없는 아이템이 최소 몇 개 들어가야 하는지")
     e.set_defaults(fn=cmd_explore)
+
+    tr = sub.add_parser("trade", help="라인전 짧은 딜교 비교 (레벨 × 룬 × 선마 × 콤보)")
+    tr.add_argument("--champ", required=True)
+    tr.add_argument("--target", required=True, help="targets/<id> 또는 챔피언:유형 (예: Teemo:ap_mage)")
+    tr.add_argument("--levels", default="3,6,9")
+    tr.add_argument("--keystones", default="lethal_tempo,deathfire")
+    tr.add_argument("--orders", default=None, help="예: QWE,EQW")
+    tr.add_argument("--combos", default=None)
+    tr.add_argument("--items", default="1055")
+    tr.add_argument("--target-items", default="1056")
+    tr.add_argument("--extra", default=None, help='추가 스탯 JSON (기본 {"adaptive": 9})')
+    tr.set_defaults(fn=cmd_trade)
 
     i = sub.add_parser("items", help="스냅샷 아이템 목록")
     i.set_defaults(fn=cmd_items)

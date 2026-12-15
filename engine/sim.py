@@ -1,14 +1,17 @@
-"""1:1 교전 시뮬레이터.
+"""교전 시뮬레이터 (0.01초 단위).
 
-시간 단위 0.01초로 기본 공격, Q 강화 공격, 적중 시 효과, 화상(리안드리/어둠불꽃), 둔화를 계산합니다.
-모델 가정과 한계는 docs/MODEL.md 에 정리되어 있습니다.
+두 가지 상황을 계산합니다.
+- allin(): 서로 붙어서 끝까지 싸우는 상황. 처치 시간, 5초 피해, 둔화 가동률, 카이팅 여유.
+- trade(combo): 라인전 짧은 딜교 (예: Q→평타→E 후 빠짐). 1회 피해, 이후 화상 피해, 재사용 주기, 10초당 압박.
+
+상대는 맞기만 합니다. 모델 가정과 한계: docs/MODEL.md
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from .data import GameData
-from .kits.vayne import kit_for
+from .kit import Kit
 from .stats import attack_speed, champion_stats, magic_multiplier, phys_multiplier
 
 DT = 0.01
@@ -16,16 +19,11 @@ DT = 0.01
 
 @dataclass
 class Options:
-    duration: float = 20.0       # TTK 계산용 최대 시간
-    window: float = 5.0          # '5초 피해량' 기준
-    use_r: bool = True           # 교전 시작과 동시에 R 사용
-    rylai_from_item_dot: bool = False  # 라일라이가 리안드리/어둠불꽃 화상 틱으로도 재적용되는지 (미확인 → 기본 False)
-
-
-@dataclass
-class Burn:
-    end: float
-    next_tick: float
+    duration: float = 20.0
+    window: float = 5.0
+    use_r: bool = True
+    rylai_from_item_dot: bool = False
+    use_nukes: bool = True          # 올인에서 즉발 스킬(E 등)을 쿨마다 사용
 
 
 @dataclass
@@ -39,248 +37,325 @@ class Result:
     by_source: dict = field(default_factory=dict)
     by_type: dict = field(default_factory=dict)
     attacks: int = 0
-    q_casts: int = 0
     slow_uptime: float = 0.0
     avg_slow: float = 0.0
     kite_margin: float = 0.0
-    attacker_ms: float = 0.0
-    target_eff_ms: float = 0.0
     ehp_phys: float = 0.0
     ehp_magic: float = 0.0
 
-    @property
-    def dps(self) -> float:
-        return self.window_damage / max(1e-9, self._window)
 
-    _window: float = 5.0
+@dataclass
+class TradeResult:
+    combo: list
+    damage: float
+    burst: float
+    after: float
+    duration: float
+    cycle: float
+    pct_hp: float
+    lane20: float
+    trades20: int
+    slow_time: float
+    by_source: dict
 
 
-def _lerp_level(lo: float, hi: float, level: int) -> float:
+def _lerp(lo, hi, level):
     return lo + (hi - lo) * (level - 1) / 17.0
 
 
-def simulate(gd: GameData, champ: str, level: int, items: list[str], target_def: dict,
-             target_items: list[str], extra: dict | None = None, opt: Options | None = None,
-             keystone: str | None = None) -> Result:
-    opt = opt or Options()
-    a = champion_stats(gd, champ, level, items, extra)
-    tgt_champ = gd.champion_key(target_def["champion"])
-    t = champion_stats(gd, tgt_champ, level, target_items, target_def.get("extra_stats"))
-    kit = kit_for(champ, level, opt.use_r)
+class Combat:
+    def __init__(self, gd: GameData, champ: str, level: int, items: list[str], target_def: dict, target_items: list[str],
+                 extra: dict | None = None, opt: Options | None = None, keystone: str | None = None, order: str | None = None):
+        self.opt = opt or Options()
+        self.level = level
+        self.a = champion_stats(gd, champ, level, items, extra)
+        self.t = champion_stats(gd, gd.champion_key(target_def["champion"]), level, target_items, target_def.get("extra_stats"))
+        self.kit = Kit(gd.kit(champ), level, order, self.opt.use_r)
+        self.ak, self.tk = self.a["item_keys"], self.t["item_keys"]
+        self.eff = {gd.effects[i]["key"]: gd.effects[i] for i in items if i in gd.effects}
+        self.ranged = not self.a["melee"]
+        self.keystone = keystone
+        self.rune = gd.runes.get(keystone) if keystone else None
+        self.pool = self.t["max_hp"] * (1 + target_def.get("shield_pct_max_hp", 0.0))
+        self.pm = phys_multiplier(self.a, self.t)
+        self.mm = magic_multiplier(self.a, self.t)
+        self.giant = 0.0
+        if "dominik" in self.ak:
+            e = self.eff["dominik"]
+            self.giant = e["giant_slayer_max"] * min(1.0, max(0.0, self.t["bonus_hp"]) / e["giant_slayer_full_at_bonus_hp"])
+        self.as_mult = 0.8 if "frozen_heart" in self.tk else 1.0
+        self.crit_red = 0.30 if "randuin" in self.tk else 0.0
+        self.aa_red = 0.10 if "steelcaps" in self.tk else 0.0
+        self.dealt = 0.0
+        self.window_damage = 0.0
+        self.ttk = None
+        self.by_source: dict[str, float] = {}
+        self.by_type = {"physical": 0.0, "magic": 0.0, "true": 0.0}
+        self.attacks = 0
+        self.stacks: dict[str, int] = {k: 0 for k in self.kit.keys_of("stack_proc")}
+        self.botrk_stacks = 0
+        self.botrk_ready = 0.0
+        self.guinsoo = 0
+        self.lt = 0
+        self.ready: dict[str, float] = {}
+        self.now = 0.0
+        self.burns: dict[str, dict] = {}
+        self.slows: list[tuple[float, float, float]] = []  # (start, end, pct)
 
-    ak, tk = a["item_keys"], t["item_keys"]
-    eff = {gd.effects[i]["key"]: gd.effects[i] for i in items if i in gd.effects}
-    ranged = not a["melee"]
-    rune = gd.runes.get(keystone) if keystone else None
-    lt_stacks = 0
-    df = {"end": -1.0, "next": 0.0, "start": 0.0}  # 죽음불꽃 손길 화상 상태
+    # ---------- 공통
+    def ap(self):
+        ap = self.a["ap"]
+        if "blackfire" in self.ak and "blackfire" in self.burns:
+            ap *= 1 + self.eff["blackfire"]["ap_amp_while_burning"]
+        return ap
 
-    shield = t["max_hp"] * target_def.get("shield_pct_max_hp", 0.0)
-    pool = t["max_hp"] + shield
-    dealt = 0.0
-    window_damage = 0.0
-    ttk = None
-    by_source: dict[str, float] = {}
-    by_type = {"physical": 0.0, "magic": 0.0, "true": 0.0}
+    def total_ad(self, now):
+        return self.a["ad"] + self.kit.bonus_stat("ad", now)
 
-    pm = phys_multiplier(a, t)
-    mm_base = magic_multiplier(a, t)
+    def bonus_ad(self, now):
+        return self.a["bonus_ad"] + self.kit.bonus_stat("ad", now)
 
-    # 상태
-    attacks = 0
-    onhit_apps = 0
-    w_stacks = 0
-    botrk_stacks = 0
-    botrk_ready_at = 0.0
-    guinsoo_stacks = 0
-    q_ready_at = 0.0
-    q_casts = 0
-    next_attack = 0.0
-    burns: dict[str, Burn] = {}
-    slows: list[tuple[float, float]] = []   # (until, pct)
-    slowed_time = 0.0
-    slow_integral = 0.0
-    giant = 0.0
-    if "dominik" in ak:
-        e = eff["dominik"]
-        giant = e["giant_slayer_max"] * min(1.0, max(0.0, t["bonus_hp"]) / e["giant_slayer_full_at_bonus_hp"])
-
-    def amp(now: float) -> float:
-        m = 1.0 + giant
-        if "liandry" in ak:
-            e = eff["liandry"]
+    def amp(self, now):
+        m = 1.0 + self.giant
+        if "liandry" in self.ak:
+            e = self.eff["liandry"]
             m *= 1.0 + min(e["suffering_max"], e["suffering_per_sec"] * int(now))
         return m
 
-    def current_ap() -> float:
-        ap = a["ap"]
-        if "blackfire" in ak and "blackfire" in burns:
-            ap *= 1 + eff["blackfire"]["ap_amp_while_burning"]
-        return ap
-
-    def deal(now: float, amount: float, dtype: str, source: str):
-        nonlocal dealt, window_damage, ttk
+    def deal(self, now, amount, dtype, source):
         if amount <= 0:
             return
         if dtype == "physical":
-            amount *= pm
+            amount *= self.pm
         elif dtype == "magic":
-            amount *= mm_base * (1 + (eff["abyssal"]["magic_taken_amp"] if "abyssal" in ak else 0.0))
-        amount *= amp(now)
-        dealt += amount
-        if now <= opt.window + 1e-9:
-            window_damage += amount
-        by_source[source] = by_source.get(source, 0.0) + amount
-        by_type[dtype] += amount
-        if ttk is None and dealt >= pool:
-            ttk = now
+            amount *= self.mm * (1 + (self.eff["abyssal"]["magic_taken_amp"] if "abyssal" in self.ak else 0.0))
+        amount *= self.amp(now)
+        self.dealt += amount
+        if now <= self.opt.window + 1e-9:
+            self.window_damage += amount
+        self.by_source[source] = self.by_source.get(source, 0.0) + amount
+        self.by_type[dtype] += amount
+        if self.ttk is None and self.dealt >= self.pool:
+            self.ttk = now
 
-    def add_slow(now: float, pct: float, dur: float):
-        slows.append((now + dur, pct))
+    def hp_now(self):
+        return max(self.pool - self.dealt, 0.0)
 
-    def on_ability_damage(now: float, from_item_dot: bool = False):
-        if "rylai" in ak and (not from_item_dot or opt.rylai_from_item_dot):
-            e = eff["rylai"]["slow_on_ability"]
-            add_slow(now, e["pct"], e["dur"])
+    def slow(self, now, pct, dur):
+        self.slows.append((now, now + dur, pct))
+
+    def _burn(self, key, now, dur, tick):
+        b = self.burns.get(key)
+        if b is None:
+            self.burns[key] = {"end": now + dur, "next": now + tick, "start": now}
+        else:
+            b["end"] = now + dur
+
+    def on_spell(self, now, from_item_dot=False):
+        if "rylai" in self.ak and (not from_item_dot or self.opt.rylai_from_item_dot):
+            s = self.eff["rylai"]["slow_on_ability"]
+            self.slow(now, s["pct"], s["dur"])
         if from_item_dot:
             return
-        if keystone == "deathfire":
-            if now > df["end"]:
-                df["start"] = now
-                df["next"] = now + rune["tick"]
-            df["end"] = now + rune["dur_spell"]
+        if self.keystone == "deathfire":
+            self._burn("deathfire", now, self.rune["dur_spell"], self.rune["tick"])
         for key in ("liandry", "blackfire"):
-            if key in ak:
-                e = eff[key]
-                b = burns.get(key)
-                if b is None:
-                    burns[key] = Burn(end=now + e["dur"], next_tick=now + e["tick"])
-                else:
-                    b.end = now + e["dur"]
+            if key in self.ak:
+                self._burn(key, now, self.eff[key]["dur"], self.eff[key]["tick"])
 
-    def apply_onhit(now: float, hp_now: float):
-        nonlocal onhit_apps, w_stacks, botrk_stacks, botrk_ready_at
-        onhit_apps += 1
+    def tick(self, now):
+        for key in list(self.burns):
+            b = self.burns[key]
+            while b["next"] <= now + 1e-9 and b["next"] <= b["end"] + 1e-9:
+                tt = b["next"]
+                if key == "deathfire":
+                    r = self.rune
+                    d = _lerp(*r["base_per_tick"], self.level) + r["bonus_ad_per_tick"] * self.bonus_ad(tt) + r["ap_per_tick"] * self.ap()
+                    if tt - b["start"] >= r["linger_after"] - 1e-9:
+                        d *= 1 + r["linger_amp"]
+                    self.deal(tt, d, "magic", "죽음불꽃 손길")
+                    b["next"] += r["tick"]
+                    continue
+                e = self.eff[key]
+                if key == "liandry":
+                    self.deal(tt, e["burn_pct_maxhp_per_tick"] * self.t["max_hp"], "magic", "리안드리 화상")
+                else:
+                    self.deal(tt, e["burn_flat_per_tick"] + e["burn_ap_per_tick"] * self.ap(), "magic", "어둠불꽃 화상")
+                self.on_spell(tt, from_item_dot=True)
+                b["next"] += e["tick"]
+            if b["next"] > b["end"] + 1e-9:
+                del self.burns[key]
+
+    def label(self, key):
+        return f"{key} {self.kit.ab[key].get('name', '')}".strip()
+
+    def stack_hit(self, now, source):
+        for key in self.stacks:
+            a = self.kit.ab[key]
+            if source in a.get("stack_from", ["attack"]):
+                self.stacks[key] += 1
+                if self.stacks[key] >= a["every"]:
+                    self.stacks[key] = 0
+                    self.deal(now, self.kit.stack_damage(key, self.t["max_hp"]), a["dtype"], self.label(key))
+                    if a.get("spell"):
+                        self.on_spell(now)
+
+    def ctx(self, now):
+        return {"total_ad": self.total_ad(now), "bonus_ad": self.bonus_ad(now), "ap": self.ap(), "target_max_hp": self.t["max_hp"]}
+
+    def onhit(self, now, hp):
+        eff, ak = self.eff, self.ak
         if "botrk" in ak:
-            pct = eff["botrk"]["onhit_phys_current_hp"]["ranged" if ranged else "melee"]
-            deal(now, pct * hp_now, "physical", "몰락한 왕의 검")
-            if now >= botrk_ready_at:
-                botrk_stacks += 1
-                if botrk_stacks >= 3:
+            self.deal(now, eff["botrk"]["onhit_phys_current_hp"]["ranged" if self.ranged else "melee"] * hp, "physical", "몰락한 왕의 검")
+            if now >= self.botrk_ready:
+                self.botrk_stacks += 1
+                if self.botrk_stacks >= 3:
                     s = eff["botrk"]["slow_every_3_onhit"]
-                    add_slow(now, s["pct"], s["dur"])
-                    botrk_stacks = 0
-                    botrk_ready_at = now + s["cd"]
+                    self.slow(now, s["pct"], s["dur"])
+                    self.botrk_stacks = 0
+                    self.botrk_ready = now + s["cd"]
         if "guinsoo" in ak:
-            deal(now, eff["guinsoo"]["onhit_magic"], "magic", "구인수의 격노검")
+            self.deal(now, eff["guinsoo"]["onhit_magic"], "magic", "구인수의 격노검")
         if "witsend" in ak:
-            deal(now, eff["witsend"]["onhit_magic"], "magic", "마법사의 최후")
+            self.deal(now, eff["witsend"]["onhit_magic"], "magic", "마법사의 최후")
         if "nashor" in ak:
             e = eff["nashor"]
-            deal(now, e["onhit_magic"] + e["onhit_magic_ap"] * current_ap(), "magic", "내셔의 이빨")
-        w_stacks += 1
-        if w_stacks >= 3:
-            w_stacks = 0
-            deal(now, kit.w_true(t["max_hp"]), "true", "W 은화살")
+            self.deal(now, e["onhit_magic"] + e["onhit_magic_ap"] * self.ap(), "magic", "내셔의 이빨")
+        for key in self.kit.keys_of("onhit"):
+            self.deal(now, self.kit.damage(key, self.ctx(now)), self.kit.ab[key]["dtype"], self.label(key))
+        self.stack_hit(now, "attack")
 
-    steps = int(opt.duration / DT) + 1
-    as_mult = 1 - (0.20 if "frozen_heart" in tk else 0.0)
-    crit_red = 0.30 if "randuin" in tk else 0.0
-    aa_red = 0.10 if "steelcaps" in tk else 0.0
+    def attack_interval(self):
+        extra = (self.eff["guinsoo"]["as_stack"] * self.guinsoo) if "guinsoo" in self.ak else 0.0
+        if self.keystone == "lethal_tempo":
+            extra += self.lt * self.rune["as_per_stack"]["melee" if self.a["melee"] else "ranged"]
+        extra += self.kit.bonus_stat("as", self.now)
+        return 1.0 / attack_speed(self.a, extra, self.as_mult)
 
-    for step in range(steps):
-        now = step * DT
-        hp_now = max(pool - dealt, 0.0)
+    def attack(self, now, use_empower: bool):
+        self.now = now
+        self.attacks += 1
+        ad = self.total_ad(now)
+        crit = (1 - self.a["crit"]) + self.a["crit"] * self.a["crit_mult"] * (1 - self.crit_red)
+        self.deal(now, ad * crit * (1 - self.aa_red), "physical", "기본 공격")
+        for key in self.kit.keys_of("empower"):
+            if use_empower and now + 1e-9 >= self.ready.get(key, 0.0):
+                a = self.kit.ab[key]
+                self.deal(now, self.kit.damage(key, self.ctx(now)), a["dtype"], self.label(key))
+                self.ready[key] = now + self.kit.cooldown(key, self.a["haste"], now)
+                if a.get("spell"):
+                    self.on_spell(now)
+        self.onhit(now, self.hp_now())
+        if "guinsoo" in self.ak:
+            g = self.eff["guinsoo"]
+            self.guinsoo = min(self.guinsoo + 1, g["max_stacks"])
+            if self.attacks >= 7 and (self.attacks - 7) % g["phantom_every"] == 0:
+                self.onhit(now + 0.15, self.hp_now())
+        if "kraken" in self.ak and self.attacks % self.eff["kraken"]["every_n_attacks"] == 0:
+            lo, hi = self.eff["kraken"]["bonus_phys"]["ranged" if self.ranged else "melee"]
+            missing = 1 - self.hp_now() / self.pool
+            self.deal(now, _lerp(lo, hi, self.level) * (1 + self.eff["kraken"]["missing_hp_amp_max"] * missing), "physical", "크라켄 학살자")
+        if self.keystone == "lethal_tempo":
+            r = self.rune
+            mr = "melee" if self.a["melee"] else "ranged"
+            if self.lt >= r["max_stacks"]:
+                g = (self.eff["guinsoo"]["as_stack"] * self.guinsoo) if "guinsoo" in self.ak else 0.0
+                bonus_as = self.a["bonus_as"] + self.lt * r["as_per_stack"][mr] + g
+                dtype = "magic" if self.a["ap"] > self.a["bonus_ad"] else "physical"
+                self.deal(now, _lerp(*r["bolt"][mr], self.level) * (1 + r["bolt_bonus_as_scaling"] * bonus_as), dtype, "치명적 속도")
+            self.lt = min(self.lt + 1, r["max_stacks"])
 
-        # 화상 틱
-        for key in list(burns):
-            b = burns[key]
-            while b.next_tick <= now + 1e-9 and b.next_tick <= b.end + 1e-9:
-                e = eff[key]
-                if key == "liandry":
-                    deal(b.next_tick, e["burn_pct_maxhp_per_tick"] * t["max_hp"], "magic", "리안드리 화상")
-                else:
-                    deal(b.next_tick, e["burn_flat_per_tick"] + e["burn_ap_per_tick"] * current_ap(), "magic", "어둠불꽃 화상")
-                on_ability_damage(b.next_tick, from_item_dot=True)
-                b.next_tick += e["tick"]
-            if b.next_tick > b.end + 1e-9:
-                del burns[key]
+    def cast_nuke(self, key, now):
+        self.now = now
+        a = self.kit.ab[key]
+        hit = now + a.get("cast_time", 0.0)
+        self.deal(hit, self.kit.damage(key, self.ctx(hit)), a["dtype"], self.label(key))
+        self.ready[key] = now + self.kit.cooldown(key, self.a["haste"], now)
+        if a.get("spell"):
+            self.on_spell(hit)
+        self.stack_hit(hit, key)
+        return hit
 
-        # 죽음불꽃 손길 틱
-        if keystone == "deathfire":
-            while df["next"] <= now + 1e-9 and df["next"] <= df["end"] + 1e-9:
-                tick_t = df["next"]
-                lo, hi = rune["base_per_tick"]
-                bonus_ad = a["bonus_ad"] + kit.bonus_ad(tick_t)
-                dmg = _lerp_level(lo, hi, level) + rune["bonus_ad_per_tick"] * bonus_ad + rune["ap_per_tick"] * current_ap()
-                if tick_t - df["start"] >= rune["linger_after"] - 1e-9:
-                    dmg *= 1 + rune["linger_amp"]
-                deal(tick_t, dmg, "magic", "죽음불꽃 손길")
-                df["next"] += rune["tick"]
+    def slow_stats(self, window):
+        n = int(round(window / DT))
+        slowed = integral = 0.0
+        for i in range(n):
+            now = i * DT
+            act = [p for (s, e, p) in self.slows if s <= now < e]
+            if act:
+                slowed += DT
+                integral += max(act) * DT
+        return slowed / window, integral / window
 
-        # 기본 공격
-        if now + 1e-9 >= next_attack:
-            attacks += 1
-            total_ad = a["ad"] + kit.bonus_ad(now)
-            crit_factor = (1 - a["crit"]) + a["crit"] * a["crit_mult"] * (1 - crit_red)
-            base = total_ad * crit_factor * (1 - aa_red)
-            deal(now, base, "physical", "기본 공격")
+    # ---------- 상황 1: 올인
+    def allin(self) -> Result:
+        o = self.opt
+        if o.use_r:
+            self.kit.start_steroids(0.0)
+        next_attack = 0.0
+        nukes = self.kit.keys_of("nuke") if o.use_nukes else []
+        for step in range(int(o.duration / DT) + 1):
+            now = step * DT
+            self.now = now
+            self.tick(now)
+            if now + 1e-9 >= next_attack:
+                self.attack(now, use_empower=True)
+                next_attack = now + self.attack_interval()
+            else:
+                for key in nukes:
+                    if now + 1e-9 >= self.ready.get(key, 0.0):
+                        next_attack = max(next_attack, self.cast_nuke(key, now))
+            if self.ttk is not None and now > o.window:
+                break
+        up, avg = self.slow_stats(o.window)
+        a, t = self.a, self.t
+        a_ms = (a["ms_base"] + a["ms_flat"] + self.kit.passive_ms(0.0)) * (1 + a["ms_pct"])
+        t_ms = (t["ms_base"] + t["ms_flat"]) * (1 + t["ms_pct"]) * (1 - avg)
+        return Result(attacker=a, target=t, kit=self.kit.describe(), ttk=self.ttk, window_damage=self.window_damage,
+                      total_hp=self.pool, by_source=self.by_source, by_type=self.by_type, attacks=self.attacks,
+                      slow_uptime=up, avg_slow=avg, kite_margin=a_ms * (1 - a["windup"]) - t_ms,
+                      ehp_phys=a["max_hp"] * (1 + a["armor"] / 100), ehp_magic=a["max_hp"] * (1 + a["mr"] / 100))
 
-            if now + 1e-9 >= q_ready_at:
-                q_casts += 1
-                deal(now, kit.q_bonus_phys(total_ad, current_ap()), "physical", "Q 구르기")
-                q_ready_at = now + kit.q_cooldown(a["haste"], now)
-                if kit.q_bonus_phys(total_ad, 0) > 0:
-                    on_ability_damage(now)
+    # ---------- 상황 2: 짧은 딜교
+    def trade(self, combo: list[str], tail: float = 6.0, gap: float = 5.0) -> TradeResult:
+        """combo: 'A'(기본 공격)와 스킬 키. empower 스킬은 다음 공격을 강화하고 공격 타이머를 초기화."""
+        t = 0.0
+        next_attack = 0.0
+        pending = False
+        used = []
+        for tok in combo:
+            self.tick(t)
+            if tok == "A":
+                t = max(t, next_attack)
+                self.attack(t, use_empower=pending)
+                pending = False
+                interval = self.attack_interval()
+                next_attack = t + interval
+                t += self.a["windup"] * interval
+            elif tok in self.kit.ab and self.kit.rank(tok) > 0:
+                kind = self.kit.ab[tok]["kind"]
+                used.append(tok)
+                if kind == "empower":
+                    pending = True
+                    next_attack = t
+                elif kind == "nuke":
+                    t = self.cast_nuke(tok, t)
+        burst = self.dealt
+        end = t
+        steps = int(tail / DT) + 1
+        for i in range(steps):
+            self.tick(end + i * DT)
+        cycle = max([self.kit.cooldown(k, self.a["haste"], 1e9) for k in used] + [end, 1.0])
+        up, _ = self.slow_stats(cycle)
+        n20 = 1 + int(19.999 // max(cycle, gap))   # 20초 라인전에서 이 딜교를 몇 번 걸 수 있나 (간격 최소 gap초)
+        return TradeResult(combo=list(combo), damage=self.dealt, burst=burst, after=self.dealt - burst, duration=end, cycle=cycle,
+                           pct_hp=self.dealt / self.t["max_hp"], lane20=self.dealt * n20, trades20=n20, slow_time=up * cycle,
+                           by_source=dict(self.by_source))
 
-            apply_onhit(now, hp_now)
-            if "guinsoo" in ak:
-                guinsoo_stacks = min(guinsoo_stacks + 1, eff["guinsoo"]["max_stacks"])
-                if attacks >= 7 and (attacks - 7) % eff["guinsoo"]["phantom_every"] == 0:
-                    apply_onhit(now + 0.15, max(pool - dealt, 0.0))
-            if "kraken" in ak and attacks % eff["kraken"]["every_n_attacks"] == 0:
-                lo, hi = eff["kraken"]["bonus_phys"]["ranged" if ranged else "melee"]
-                missing = 1 - max(pool - dealt, 0.0) / pool
-                dmg = _lerp_level(lo, hi, level) * (1 + eff["kraken"]["missing_hp_amp_max"] * missing)
-                deal(now, dmg, "physical", "크라켄 학살자")
 
-            if keystone == "lethal_tempo":
-                if lt_stacks >= rune["max_stacks"]:
-                    lo, hi = rune["bolt"]["melee" if a["melee"] else "ranged"]
-                    bonus_as_now = a["bonus_as"] + lt_stacks * rune["as_per_stack"]["melee" if a["melee"] else "ranged"] \
-                        + ((eff["guinsoo"]["as_stack"] * guinsoo_stacks) if "guinsoo" in ak else 0.0)
-                    dmg = _lerp_level(lo, hi, level) * (1 + rune["bolt_bonus_as_scaling"] * bonus_as_now)
-                    dtype = "magic" if a["ap"] > a["bonus_ad"] else "physical"
-                    deal(now, dmg, dtype, "치명적 속도")
-                lt_stacks = min(lt_stacks + 1, rune["max_stacks"])
-            extra_as = (eff["guinsoo"]["as_stack"] * guinsoo_stacks) if "guinsoo" in ak else 0.0
-            if keystone == "lethal_tempo":
-                extra_as += lt_stacks * rune["as_per_stack"]["melee" if a["melee"] else "ranged"]
-            next_attack = now + 1.0 / attack_speed(a, extra_as, as_mult)
+def simulate(gd, champ, level, items, target_def, target_items, extra=None, opt=None, keystone=None, order=None) -> Result:
+    return Combat(gd, champ, level, items, target_def, target_items, extra, opt, keystone, order).allin()
 
-        # 둔화 적분
-        slows = [(u, p) for (u, p) in slows if u > now]
-        if slows and now < opt.window:
-            pct = max(p for _, p in slows)
-            slowed_time += DT
-            slow_integral += pct * DT
 
-        if ttk is not None and now > opt.window:
-            break
-
-    window = opt.window
-    avg_slow = slow_integral / window
-    a_ms = (a["ms_base"] + a["ms_flat"] + kit.passive_ms(0)) * (1 + a["ms_pct"])
-    t_ms = (t["ms_base"] + t["ms_flat"]) * (1 + t["ms_pct"])
-    t_eff = t_ms * (1 - avg_slow)
-    kite = a_ms * (1 - a["windup"]) - t_eff
-
-    r = Result(
-        attacker=a, target=t, kit=kit.describe(), ttk=ttk, window_damage=window_damage, total_hp=pool,
-        by_source=by_source, by_type=by_type, attacks=attacks, q_casts=q_casts,
-        slow_uptime=slowed_time / window, avg_slow=avg_slow, kite_margin=kite,
-        attacker_ms=a_ms, target_eff_ms=t_eff,
-        ehp_phys=a["max_hp"] * (1 + a["armor"] / 100), ehp_magic=a["max_hp"] * (1 + a["mr"] / 100),
-    )
-    r._window = window
-    return r
+def trade(gd, champ, level, items, target_def, target_items, combo, extra=None, opt=None, keystone=None, order=None) -> TradeResult:
+    return Combat(gd, champ, level, items, target_def, target_items, extra, opt, keystone, order).trade(combo)

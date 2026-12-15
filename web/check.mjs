@@ -2,14 +2,15 @@
 import { createRequire } from "module"; import { execSync } from "child_process"; import fs from "fs";
 const require = createRequire(import.meta.url);
 const E = require("./engine.js"); const D = JSON.parse(fs.readFileSync(new URL("./data.json", import.meta.url)));
+const py = JSON.parse(execSync(`python3 web/py_cases.py`).toString());
 let bad = 0;
-for (const tid of Object.keys(D.targets)) for (const st of [2,3,4,5]) {
-  const py = JSON.parse(execSync(`python3 -m engine compare builds/vayne_top.json --target ${tid} --stages ${st} --json`).toString());
-  for (const row of py) {
-    const b = D.spec.builds.find(x => x.id === row.build), t = D.targets[tid];
-    const r = E.simulate(D, "Vayne", D.spec.stage_levels[st], b.items.slice(0, st), t, t.items.slice(0, st), D.spec.runes_as_stats, {}, b.keystone);
-    const ok = (r.ttk === row.ttk || Math.abs(r.ttk - row.ttk) < 1e-6) && Math.abs(r.win - row.window_damage) < 0.01 && Math.abs(r.kite - row.kite_margin) < 0.01;
-    if (!ok) { bad++; console.log("불일치", tid, st, row.build, r.ttk, row.ttk, r.win, row.window_damage); }
-  }
+for (const c of py) {
+  const t = c.target;
+  const r = c.kind === "allin"
+    ? E.simulate(D, c.champ, c.level, c.items, t, c.titems, c.extra, c.opt, c.ks, c.order)
+    : E.trade(D, c.champ, c.level, c.items, t, c.titems, c.combo, c.extra, c.opt, c.ks, c.order);
+  const got = c.kind === "allin" ? [r.ttk, r.win, r.kite, r.slowUp] : [r.damage, r.after, r.cycle, r.lane20];
+  const ok = got.every((v, i) => (v === null && c.expect[i] === null) || Math.abs(v - c.expect[i]) < 0.01);
+  if (!ok) { bad++; console.log("불일치", c.kind, c.champ, c.level, c.ks, c.order, got, c.expect); }
 }
-console.log(bad ? `불일치 ${bad}건` : "파이썬 엔진과 모두 일치");
+console.log(bad ? `불일치 ${bad}건 / ${py.length}건` : `파이썬 엔진과 모두 일치 (${py.length}건)`);

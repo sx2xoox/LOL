@@ -1,4 +1,4 @@
-"""웹 페이지용 데이터 묶음(web/data.json)을 저장소 데이터에서 만듭니다. GameData 와 같은 규칙(오버라이드 적용)."""
+"""웹 페이지용 데이터 묶음(web/data.json): 전 챔피언, 아이템, 효과, 룬, 스킬 정의, 빌드 파일, 상대 유형, 역할군 풀."""
 import json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -6,11 +6,18 @@ sys.path.insert(0, str(ROOT))
 from engine.data import GameData
 
 gd = GameData()
-spec = json.loads((ROOT / "builds/vayne_top.json").read_text("utf-8"))
-targets = {p.stem: json.loads(p.read_text("utf-8")) for p in sorted((ROOT / "targets").glob("*.json"))}
+kits = {p.stem: json.loads(p.read_text("utf-8")) for p in sorted((ROOT / "kits").glob("*.json"))}
+builds = {}
+for p in sorted((ROOT / "builds").glob("*.json")):
+    b = json.loads(p.read_text("utf-8"))
+    builds[gd.champion_key(b["champion"])] = b
+targets = {p.stem: json.loads(p.read_text("utf-8")) for p in sorted((ROOT / "targets").glob("*.json")) if p.stem != "presets"}
 for t in targets.values():
     t["champion"] = gd.champion_key(t["champion"])
-used = {k: v for k, v in gd.champions.items() if k == "Vayne" or k in {t["champion"] for t in targets.values()}}
-out = {"patch": gd.patch, "items": gd.items, "effects": gd.effects, "runes": gd.runes, "champions": used, "targets": targets, "spec": spec}
+presets = json.loads((ROOT / "targets/presets.json").read_text("utf-8")); presets.pop("_about", None)
+pools = json.loads((ROOT / "data/pools.json").read_text("utf-8")); pools.pop("_about", None)
+reports = json.loads((ROOT / "reports/index.json").read_text("utf-8")) if (ROOT / "reports/index.json").exists() else []
+out = {"patch": gd.patch, "items": gd.items, "effects": gd.effects, "runes": gd.runes, "champions": gd.champions,
+       "kits": kits, "builds": builds, "targets": targets, "presets": presets, "pools": pools, "reports": reports}
 (ROOT / "web/data.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")
 print("web/data.json", len(json.dumps(out, ensure_ascii=False)) // 1024, "KB")

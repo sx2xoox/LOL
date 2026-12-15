@@ -5,8 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from engine.data import GameData, load_target  # noqa: E402
-from engine.kits.vayne import VayneKit, rank  # noqa: E402
-from engine.sim import Options, simulate  # noqa: E402
+from engine.kit import Kit, skill_ranks  # noqa: E402
+from engine.sim import Combat, Options, simulate, trade  # noqa: E402
 from engine.stats import champion_stats, growth, phys_multiplier  # noqa: E402
 from scripts.fetch_ddragon import parse_desc_stats  # noqa: E402
 
@@ -20,10 +20,12 @@ class StatsTest(unittest.TestCase):
         # 18레벨: 580 + 98*17*(0.7025+0.0175*17) = 580 + 98*17 = 2246
         self.assertAlmostEqual(growth(580, 98, 18), 2246, places=6)
 
-    def test_vayne_override_applied(self):
+    def test_all_champions_loaded(self):
+        self.assertGreaterEqual(len(self.gd.champions), 170)
         v = self.gd.champion("Vayne")
         self.assertEqual(v["stats"]["attackdamageperlevel"], 2.35)
-        self.assertAlmostEqual(v["windup"], 0.17544)
+        self.assertAlmostEqual(v["windup"], 0.1754)
+        self.assertEqual(self.gd.champion_key("티모"), "Teemo")
 
     def test_item_lookup_by_korean_name(self):
         self.assertEqual(self.gd.item_id("라일라이의 수정홀"), "3116")
@@ -40,21 +42,34 @@ class StatsTest(unittest.TestCase):
         self.assertEqual(parse_desc_stats(d), {"haste": 15, "lethality": 18, "mpen_pct": 0.40})
 
 
-class VayneTest(unittest.TestCase):
-    def test_skill_ranks(self):
-        self.assertEqual(rank("Q", 9), 5)
-        self.assertEqual(rank("W", 13), 5)
-        self.assertEqual(rank("R", 11), 2)
+class KitTest(unittest.TestCase):
+    def setUp(self):
+        self.gd = GameData("16.24.1")
+
+    def test_skill_ranks_standard_order(self):
+        # 기존 베인 선마표와 같아야 함: Q 1,4,5,7,9 / W 2,8,10,12,13 / E 3,14,15,17,18
+        r = skill_ranks("QWE", 9)
+        self.assertEqual((r["Q"], r["W"], r["E"], r["R"]), (5, 2, 1, 1))
+        r = skill_ranks("QWE", 13)
+        self.assertEqual((r["W"], r["R"]), (5, 2))
+        r = skill_ranks("EQW", 9)
+        self.assertEqual((r["E"], r["Q"]), (5, 2))
 
     def test_w_damage(self):
-        k = VayneKit(13)
-        self.assertAlmostEqual(k.w_true(3000), 300)
-        self.assertEqual(k.w_true(500), 100)  # 최소 피해
+        k = Kit(self.gd.kit("Vayne"), 13)
+        self.assertAlmostEqual(k.stack_damage("W", 3000), 300)
+        self.assertEqual(k.stack_damage("W", 500), 100)  # 최소 피해
 
     def test_r_cuts_q_cooldown(self):
-        k = VayneKit(11)
-        self.assertAlmostEqual(k.q_cooldown(0, 0.0), 2 * 0.6)
-        self.assertAlmostEqual(k.q_cooldown(0, 30.0), 2)
+        k = Kit(self.gd.kit("Vayne"), 11)
+        k.start_steroids(0.0)
+        self.assertAlmostEqual(k.cooldown("Q", 0, 0.0), 2 * 0.6)
+        self.assertAlmostEqual(k.cooldown("Q", 0, 30.0), 2)
+
+    def test_unmodeled_champion_runs(self):
+        t = load_target("Garen:bruiser")
+        r = simulate(self.gd, "Jinx", 11, ["3006", "6672"], t, t["items"][:2])
+        self.assertIsNotNone(r.ttk)
 
 
 class SimTest(unittest.TestCase):
@@ -88,6 +103,13 @@ class SimTest(unittest.TestCase):
         a = simulate(self.gd, "Vayne", 11, ["3006", "3153"], self.t, self.t["items"][:3], {"as": 0.1}, Options())
         b = simulate(self.gd, "Vayne", 11, ["3006", "3153"], self.t, self.t["items"][:3], {"as": 0.1}, Options(), "lethal_tempo")
         self.assertLess(b.ttk, a.ttk)
+
+    def test_e_max_trade_beats_q_max_with_e(self):
+        t = load_target("Teemo:ap_mage")
+        q = trade(self.gd, "Vayne", 9, ["1055"], t, ["1056"], ["Q", "A", "E"], {"adaptive": 9}, Options(use_r=False), "deathfire", "QWE")
+        e = trade(self.gd, "Vayne", 9, ["1055"], t, ["1056"], ["Q", "A", "E"], {"adaptive": 9}, Options(use_r=False), "deathfire", "EQW")
+        self.assertGreater(e.damage, q.damage)
+        self.assertGreater(e.after, 0)  # 죽음불꽃 화상은 빠진 뒤에도 들어감
 
     def test_guinsoo_phantom_hits(self):
         r = self.run_sim(["3006", "3124"])

@@ -12,7 +12,7 @@ Claude Code가 메타를 조사하고(통계 사이트·유튜브·위키), 이 
 ```
 /newmeta 베인 탑 라일라이
 /newmeta 가렌 탑 "vs 티모"
-/compare builds/vayne_top.json malphite_armor meta_onhit,found_magic_onhit 3,4
+/compare builds/vayne.json malphite_armor meta_onhit,found_magic_onhit 3,4
 ```
 
 `/newmeta` 는 데이터 갱신 → 메타·카운터 조사 → 스킬 모델 확인 → 조합 탐색 → 단계별 비교 → `reports/` 에 리포트 저장까지 진행합니다.
@@ -22,8 +22,8 @@ Claude Code가 메타를 조사하고(통계 사이트·유튜브·위키), 이 
 
 ```bash
 python3 scripts/fetch_ddragon.py      # 최신 패치 데이터 받기 (data/snapshot/<버전>/)
-python3 -m engine compare builds/vayne_top.json --target malphite_armor --stages 2,3,4 --breakdown
-python3 -m engine explore builds/vayne_top.json --target olaf_bruiser --stage 3 --min-novelty 1
+python3 -m engine compare builds/vayne.json --target malphite_armor --stages 2,3,4 --breakdown
+python3 -m engine explore builds/vayne.json --target olaf_bruiser --stage 3 --min-novelty 1
 python3 -m unittest discover -s tests
 ```
 

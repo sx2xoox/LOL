@@ -101,25 +101,47 @@ class Combat:
         self.now = 0.0
         self.burns: dict[str, dict] = {}
         self.slows: list[tuple[float, float, float]] = []  # (start, end, pct)
+        # 룬 핵심 상태
+        self.adaptive_magic = self.a["ap"] > self.a["bonus_ad"]
+        self.ks_hits: list[float] = []
+        self.ks_ready = 0.0
+        self.pta_count = 0
+        self.pta_on = False
+        self.conq = 0
+        self.conq_until = -1.0
+        self.first_hit = None
+        self.hob_left = 0
+        self.dmg_log: list[tuple[float, float]] = []
+        self.phase_at = None
+        self.last_attack = -99.0
 
     # ---------- 공통
+    def conq_af(self, now):
+        if self.keystone != "conqueror" or now > self.conq_until:
+            return 0.0
+        return self.conq * _lerp(*self.rune["af"], self.level)
+
     def ap(self):
-        ap = self.a["ap"]
+        ap = self.a["ap"] + (self.conq_af(self.now) if self.adaptive_magic else 0.0)
         if "blackfire" in self.ak and "blackfire" in self.burns:
             ap *= 1 + self.eff["blackfire"]["ap_amp_while_burning"]
         return ap
 
     def total_ad(self, now):
-        return self.a["ad"] + self.kit.bonus_stat("ad", now)
+        return self.a["ad"] + self.kit.bonus_stat("ad", now) + (0.0 if self.adaptive_magic else 0.6 * self.conq_af(now))
 
     def bonus_ad(self, now):
-        return self.a["bonus_ad"] + self.kit.bonus_stat("ad", now)
+        return self.a["bonus_ad"] + self.kit.bonus_stat("ad", now) + (0.0 if self.adaptive_magic else 0.6 * self.conq_af(now))
 
     def amp(self, now):
         m = 1.0 + self.giant
         if "liandry" in self.ak:
             e = self.eff["liandry"]
             m *= 1.0 + min(e["suffering_max"], e["suffering_per_sec"] * int(now))
+        if self.keystone == "press_the_attack" and self.pta_on:
+            m *= 1 + self.rune["amp"]
+        if self.keystone == "first_strike" and self.first_hit is not None and now <= self.first_hit + self.rune["dur"] + 1e-9:
+            m *= 1 + self.rune["amp"]
         return m
 
     def deal(self, now, amount, dtype, source):
@@ -131,6 +153,7 @@ class Combat:
             amount *= self.mm * (1 + (self.eff["abyssal"]["magic_taken_amp"] if "abyssal" in self.ak else 0.0))
         amount *= self.amp(now)
         self.dealt += amount
+        self.dmg_log.append((now, amount))
         if now <= self.opt.window + 1e-9:
             self.window_damage += amount
         self.by_source[source] = self.by_source.get(source, 0.0) + amount
@@ -151,14 +174,19 @@ class Combat:
         else:
             b["end"] = now + dur
 
-    def on_spell(self, now, from_item_dot=False):
+    def on_spell(self, now, from_item_dot=False, aoe=False):
         if "rylai" in self.ak and (not from_item_dot or self.opt.rylai_from_item_dot):
             s = self.eff["rylai"]["slow_on_ability"]
             self.slow(now, s["pct"], s["dur"])
         if from_item_dot:
             return
         if self.keystone == "deathfire":
-            self._burn("deathfire", now, self.rune["dur_spell"], self.rune["tick"])
+            self._burn("deathfire", now, self.rune.get("dur_aoe", 2.0) if aoe else self.rune["dur_spell"], self.rune["tick"])
+        if self.keystone == "arcane_comet" and now + 1e-9 >= self.ks_ready:
+            r = self.rune
+            d = (_lerp(*r["dmg"], self.level) + r["bonus_ad"] * self.bonus_ad(now) + r["ap"] * self.ap()) * (1 + (0.0 if self.a["melee"] else r["dist_amp"]))
+            self.deal(now, d, self.adaptive_type(), "신비로운 유성")
+            self.ks_ready = now + _lerp(*r["cd"], self.level) * 100 / (100 + self.a["haste"])
         for key in ("liandry", "blackfire"):
             if key in self.ak:
                 self._burn(key, now, self.eff[key]["dur"], self.eff[key]["tick"])
@@ -185,6 +213,38 @@ class Combat:
                 b["next"] += e["tick"]
             if b["next"] > b["end"] + 1e-9:
                 del self.burns[key]
+
+    def adaptive_type(self):
+        return "magic" if self.adaptive_magic else "physical"
+
+    def hit(self, now, kind):
+        """챔피언 적중 1회 (kind: attack / spell). 룬 핵심 발동 처리."""
+        ks, r = self.keystone, self.rune
+        if self.first_hit is None:
+            self.first_hit = now
+        if not ks:
+            return
+        if ks == "electrocute":
+            self.ks_hits = [t for t in self.ks_hits if now - t <= r["window"]] + [now]
+            if len(self.ks_hits) >= r["hits"] and now + 1e-9 >= self.ks_ready:
+                self.deal(now, _lerp(*r["dmg"], self.level) + r["bonus_ad"] * self.bonus_ad(now) + r["ap"] * self.ap(), self.adaptive_type(), "감전")
+                self.ks_ready = now + r["cd"]
+                self.ks_hits = []
+        elif ks == "conqueror":
+            add = r["ranged_attack_stacks"] if (kind == "attack" and self.ranged) else r["stacks_per_hit"]
+            self.conq = min(r["max"], (self.conq if now <= self.conq_until else 0) + add)
+            self.conq_until = now + r["dur"]
+        elif ks == "aery" and now + 1e-9 >= self.ks_ready:
+            self.deal(now, _lerp(*r["dmg"], self.level) + r["bonus_ad"] * self.bonus_ad(now) + r["ap"] * self.ap(), self.adaptive_type(), "콩콩이")
+            self.ks_ready = now + r["return"]
+        elif ks == "dark_harvest" and now + 1e-9 >= self.ks_ready and self.hp_now() < r["threshold"] * self.pool:
+            souls = max(0, (self.level - 6) // 2)
+            self.deal(now, r["base"] + r["per_soul"] * souls + r["bonus_ad"] * self.bonus_ad(now) + r["ap"] * self.ap(), self.adaptive_type(), "어둠의 수확")
+            self.ks_ready = now + r["cd"]
+        if ks == "phase_rush" and self.phase_at is None:
+            recent = sum(a for t, a in self.dmg_log if now - t <= r["window"])
+            if recent >= r["threshold"] * self.t["max_hp"]:
+                self.phase_at = now
 
     def label(self, key):
         return f"{key} {self.kit.ab[key].get('name', '')}".strip()
@@ -230,11 +290,18 @@ class Combat:
         if self.keystone == "lethal_tempo":
             extra += self.lt * self.rune["as_per_stack"]["melee" if self.a["melee"] else "ranged"]
         extra += self.kit.bonus_stat("as", self.now)
+        if self.keystone == "hail_of_blades" and self.hob_left > 0:
+            extra += self.rune["as"]["melee" if self.a["melee"] else "ranged"]
+            return 1.0 / attack_speed(self.a, extra, self.as_mult, cap=5.0)
         return 1.0 / attack_speed(self.a, extra, self.as_mult)
 
     def attack(self, now, use_empower: bool):
         self.now = now
         self.attacks += 1
+        ks, r = self.keystone, self.rune
+        if ks == "hail_of_blades" and self.hob_left == 0 and now + 1e-9 >= self.ks_ready:
+            self.hob_left = r["attacks"]
+            self.ks_ready = now + r["cd"]
         ad = self.total_ad(now)
         crit = (1 - self.a["crit"]) + self.a["crit"] * self.a["crit_mult"] * (1 - self.crit_red)
         self.deal(now, ad * crit * (1 - self.aa_red), "physical", "기본 공격")
@@ -244,8 +311,24 @@ class Combat:
                 self.deal(now, self.kit.damage(key, self.ctx(now)), a["dtype"], self.label(key))
                 self.ready[key] = now + self.kit.cooldown(key, self.a["haste"], now)
                 if a.get("spell"):
-                    self.on_spell(now)
+                    self.on_spell(now, aoe=a.get("aoe", False))
+                sl = self.kit.slow_of(key)
+                if sl:
+                    self.slow(now, *sl)
         self.onhit(now, self.hp_now())
+        if ks == "press_the_attack":
+            self.pta_count = self.pta_count + 1 if now - self.last_attack <= 4 else 1
+            if self.pta_count == r["hits"] and not self.pta_on:
+                self.deal(now, _lerp(*r["dmg"], self.level), self.adaptive_type(), "집중 공격")
+                self.pta_on = True
+        if ks == "grasp" and now + 1e-9 >= self.ks_ready:
+            self.deal(now, r["pct_max_hp"] * self.a["max_hp"] * (r["ranged_mult"] if self.ranged else 1.0), "magic", "착취의 손아귀")
+            self.ks_ready = now + r["every"]
+        if ks == "hail_of_blades" and self.hob_left > 0:
+            self.deal(now, _lerp(*r["onhit"], self.level) + r["bonus_ad"] * self.bonus_ad(now) + r["ap"] * self.ap(), "true", "칼날비")
+            self.hob_left -= 1
+        self.last_attack = now
+        self.hit(now, "attack")
         if "guinsoo" in self.ak:
             g = self.eff["guinsoo"]
             self.guinsoo = min(self.guinsoo + 1, g["max_stacks"])
@@ -269,10 +352,16 @@ class Combat:
         self.now = now
         a = self.kit.ab[key]
         hit = now + a.get("cast_time", 0.0)
-        self.deal(hit, self.kit.damage(key, self.ctx(hit)), a["dtype"], self.label(key))
-        self.ready[key] = now + self.kit.cooldown(key, self.a["haste"], now)
-        if a.get("spell"):
-            self.on_spell(hit)
+        dmg = self.kit.damage(key, self.ctx(hit))
+        self.deal(hit, dmg, a["dtype"], self.label(key))
+        self.ready[key] = now + (self.kit.cooldown(key, self.a["haste"], now) if "cd" in a else 1e9)
+        sl = self.kit.slow_of(key)
+        if sl:
+            self.slow(hit, *sl)
+        if dmg > 0:
+            if a.get("spell"):
+                self.on_spell(hit, aoe=a.get("aoe", False))
+            self.hit(hit, "spell")
         self.stack_hit(hit, key)
         return hit
 
@@ -309,7 +398,11 @@ class Combat:
                 break
         up, avg = self.slow_stats(o.window)
         a, t = self.a, self.t
-        a_ms = (a["ms_base"] + a["ms_flat"] + self.kit.passive_ms(0.0)) * (1 + a["ms_pct"])
+        pr = 0.0
+        if self.keystone == "phase_rush" and self.phase_at is not None and self.phase_at < o.window:
+            r = self.rune
+            pr = r["ms"] * (r["ranged_mult"] if self.ranged else 1.0) * min(r["dur"], o.window - self.phase_at) / o.window
+        a_ms = (a["ms_base"] + a["ms_flat"] + self.kit.passive_ms(0.0)) * (1 + a["ms_pct"] + pr)
         t_ms = (t["ms_base"] + t["ms_flat"]) * (1 + t["ms_pct"]) * (1 - avg)
         return Result(attacker=a, target=t, kit=self.kit.describe(), ttk=self.ttk, window_damage=self.window_damage,
                       total_hp=self.pool, by_source=self.by_source, by_type=self.by_type, attacks=self.attacks,

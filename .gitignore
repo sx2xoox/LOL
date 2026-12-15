@@ -1,5 +1,4 @@
 data/ddragon/
 __pycache__/
 *.pyc
-web/data.json
 web/dist/

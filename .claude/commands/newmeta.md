@@ -20,5 +20,5 @@ CLAUDE.md 의 원칙을 따르고, 아래 순서로 진행한다. 각 단계 결
 7-1. **딜교·선마**: `python3 -m engine trade --champ <챔피언> --target <상대> --orders <후보들> --keystones lethal_tempo,deathfire` 로 라인전 짧은 딜교와 20초 피해 비교.
 8. **리포트 작성**: `reports/TEMPLATE.md` 형식으로 `reports/` 에 저장. 표는 엔진 출력을 그대로 붙이고, 해석은 따로 쓴다.
    모델에 없는 요소(상대 스킬, 군중 제어 면역, 돌진기, 룬 핵심)를 "모델 밖 요인"으로 반드시 정리한다.
-8-1. 판정은 처치 속도 하나로 하지 않는다. 빌드 의도(카이팅, 딜교, 버티기)에 맞는 지표로 매치업별 판정. `reports/index.json` 에 발견 추가.
+8-1. 판정은 처치 속도 하나로 하지 않는다. 빌드 의도(카이팅, 딜교, 버티기)에 맞는 지표로 매치업별 판정. 결과는 `python3 -m engine.suggest <챔피언>` 으로 웹 제안 카드에도 반영.
 9. 테스트(`python3 -m unittest discover -s tests`)가 통과하는지 확인한다.

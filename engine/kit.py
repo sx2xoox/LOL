@@ -83,7 +83,7 @@ class Kit:
     # ---- 공통
     def cooldown(self, key: str, haste: float, now: float) -> float:
         a = self.ab[key]
-        cd = _val(a["cd"], self.rank(key)) * 100.0 / (100.0 + haste)
+        cd = _val(a.get("cd", 6), self.rank(key)) * 100.0 / (100.0 + haste)
         for k, mult in a.get("cd_mult_while", {}).items():
             if self.active(k, now):
                 cd *= _val(mult, self.rank(k))
@@ -95,10 +95,17 @@ class Kit:
         d = a.get("dmg", {})
         return (_val(d.get("flat", 0), r) + _val(d.get("total_ad", 0), r) * ctx["total_ad"]
                 + _val(d.get("bonus_ad", 0), r) * ctx["bonus_ad"] + _val(d.get("ap", 0), r) * ctx["ap"]
-                + _val(d.get("target_max_hp", 0), r) * ctx["target_max_hp"])
+                + _val(d.get("target_max_hp", 0), r) * ctx["target_max_hp"]
+                + (d["flat_lv"][self.level - 1] if "flat_lv" in d and r > 0 else 0.0))
 
     def keys_of(self, kind: str) -> list[str]:
         return [k for k, a in self.ab.items() if a["kind"] == kind and self.rank(k) > 0]
+
+    def slow_of(self, key: str):
+        s = self.ab[key].get("slow")
+        if not s:
+            return None
+        return _val(s["pct"], self.rank(key)), s["dur"]
 
     def stack_damage(self, key: str, target_max_hp: float) -> float:
         a, r = self.ab[key], self.rank(key)

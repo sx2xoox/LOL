@@ -83,9 +83,9 @@ def champion_stats(gd: GameData, champ_key: str, level: int, item_ids: list[str]
     return out
 
 
-def attack_speed(st: dict, extra_bonus: float = 0.0, multiplier: float = 1.0) -> float:
+def attack_speed(st: dict, extra_bonus: float = 0.0, multiplier: float = 1.0, cap: float = 2.5) -> float:
     a = (st["as_base"] + st["as_ratio"] * (st["bonus_as"] + extra_bonus)) * multiplier
-    return max(0.2, min(a, 2.5))
+    return max(0.2, min(a, cap))
 
 
 def phys_multiplier(attacker: dict, target: dict) -> float:

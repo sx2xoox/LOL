@@ -1,12 +1,15 @@
-"""web/template.html + engine.js + data.json → web/dist/index.html (한 파일 페이지)."""
-import json, subprocess, sys
+"""web/template.html + app.js + suggestions.json → web/dist/index.html (한 파일 페이지).
+
+suggestions.json 은 `python3 -m engine.suggest` 로 만든다.
+"""
+import json
 from pathlib import Path
 W = Path(__file__).resolve().parent
-subprocess.run([sys.executable, str(W / "build_data.py")], check=True)
-data = (W / "data.json").read_text("utf-8").replace("</", "<\\/")
-eng = (W / "engine.js").read_text("utf-8")
+d = json.loads((W / "suggestions.json").read_text("utf-8"))
+d["targets"] = [t if isinstance(t, str) else t.get("label", str(t)) for t in d.get("targets", [])]
+data = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 app = (W / "app.js").read_text("utf-8")
-html = (W / "template.html").read_text("utf-8").replace("/*ENGINE*/", eng).replace("/*DATA*/", data).replace("/*APP*/", app)
+html = (W / "template.html").read_text("utf-8").replace("/*DATA*/", data).replace("/*APP*/", app)
 (W / "dist").mkdir(exist_ok=True)
 (W / "dist/index.html").write_text(html, "utf-8")
 print("web/dist/index.html", len(html) // 1024, "KB")

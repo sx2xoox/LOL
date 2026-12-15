@@ -79,8 +79,16 @@ class GameData:
                 "explore_pool": pool["pool"], "explore_boots": pool["boots"], "unique_groups": [["3033", "3036", "6694"]]}
 
     def kit(self, champ_key: str) -> dict | None:
+        """손으로 만든 kits/<Champ>.json 우선, 없으면 Meraki 자동 변환 kit."""
         p = ROOT / "kits" / f"{champ_key}.json"
-        return json.loads(p.read_text("utf-8")) if p.exists() else None
+        if p.exists():
+            k = json.loads(p.read_text("utf-8"))
+            k.setdefault("skill_orders", {})
+            for o in ("QWE", "QEW", "WQE", "WEQ", "EQW", "EWQ"):
+                k["skill_orders"].setdefault(o, "")
+            return k
+        from .autokit import auto_kit
+        return auto_kit(champ_key)
 
     def item_id(self, ref: str | int) -> str:
         """아이템 id 또는 한글 이름(띄어쓰기 무시)으로 id를 찾습니다."""

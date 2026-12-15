@@ -59,6 +59,8 @@ Data Dragon 설명문 수치가 0으로 비어 있으면 위키 수치를 쓴다
 
 ## 리포트 규칙
 
-`reports/YYYY-MM-DD_<champion>_<role>_<idea>.md`, 템플릿은 `reports/TEMPLATE.md`. 리포트를 쓰면 `reports/index.json` 에 발견(findings)을 추가한다 (웹 페이지 '발견한 뉴메타'에 표시).
-웹 페이지: `python3 web/build.py` → `web/dist/index.html` (`node web/check.mjs` 로 파이썬·JS 엔진 대조).
+`reports/YYYY-MM-DD_<champion>_<role>_<idea>.md`, 템플릿은 `reports/TEMPLATE.md`.
+웹 페이지(핵심): `python3 -m engine.suggest [챔피언…]` → `web/suggestions.json` → `python3 web/build.py` → `web/dist/index.html`. 챔피언을 고르면 메타 대비 새 룬·아이템·스킬 선마 제안 카드를 보여 준다. 가독성 최우선, 특정 챔피언 예시에 치우치지 않는다.
+- 스킬: `kits/<Champ>.json` 수동 킷이 우선, 없으면 `engine/autokit.py` 가 `data/abilities_meraki.txt` 로 자동 킷을 만든다(근사치).
+- 메타 기준선: `data/meta_ugg_16_24.txt` (u.gg stats2 JSON, 에메랄드+ 전 지역).
 판정은 반드시 다음 중 하나: **채용 추천 / 특정 매치업 한정 추천 / 재미용 / 비추천**. 매치업별로 다를 수 있다.

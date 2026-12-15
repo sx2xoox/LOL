@@ -4,9 +4,9 @@
 처치 속도만이 아니라 라인전 딜교, 스킬 선마, 카이팅·둔화, 생존까지 여러 방면으로 판정합니다.
 Claude Code가 메타를 조사하고(통계 사이트·유튜브·위키), 이 저장소의 시뮬레이터로 빌드를 계산하고, 판정 리포트를 씁니다.
 
-첫 리포트: [베인 탑 · 죽음불꽃 손길 + E 선마, 라일라이 카이팅](reports/2026-12-15_vayne_top_rylai.md)
+핵심 기능: 챔피언을 고르면 현재 메타(u.gg)와 비교해 시도해 볼 만한 새 룬 핵심·아이템 교체·스킬 선마를 제안합니다 (`python3 -m engine.suggest` → `web/suggestions.json`).
 
-브라우저용 화면: `python3 web/build.py` 로 `web/dist/index.html` 생성 (파이썬 엔진과 같은 계산, `node web/check.mjs` 로 대조).
+브라우저용 화면: `python3 -m engine.suggest && python3 web/build.py` 로 `web/dist/index.html` 생성 (챔피언 선택 → 제안 카드).
 
 ## 이렇게 씁니다 (Claude Code)
 
@@ -36,7 +36,7 @@ python3 -m unittest discover -s tests
 | `engine/` | 스탯 계산, 0.01초 단위 교전 시뮬레이터(올인·딜교), 조합 탐색기, 명령줄 도구 |
 | `kits/` | 챔피언 스킬 정의 JSON (현재 베인, 형식 docs/KITS.md) |
 | `data/pools.json` | 역할군별 메타·탐색 아이템 풀 (빌드 파일 없는 챔피언용) |
-| `web/` | 브라우저 페이지 (engine.js 는 파이썬 엔진 이식본) |
+| `web/` | 브라우저 페이지 (suggestions.json 을 읽는 정적 페이지) |
 | `data/snapshot/<패치>/` | Data Dragon 정규화 데이터 |
 | `data/item_effects.json` | 아이템 고유 효과 수치 (위키 출처, 검증 여부) |
 | `builds/` | 챔피언·라인별 메타 빌드 / 실험 빌드 / 탐색 풀 |

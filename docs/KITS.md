@@ -37,10 +37,12 @@
 - `dtype`: physical / magic / true.
 - **`spell`: 이 피해가 '스킬 피해'인지.** true 면 라일라이 둔화, 리안드리·어둠불꽃 화상, 죽음불꽃 손길이 발동합니다. 위키의 피해 분류(basic / spell / proc)를 꼭 확인하세요.
 - `trade_combos`: 딜교 콤보. `A` 는 기본 공격, 나머지는 스킬 키. empower 스킬은 다음 `A` 를 강화하고 공격 타이머를 초기화합니다.
-- 아직 표현 못 하는 것: 돌진·보호막·회복·군중 제어, 충전형 스킬, 변신. 필요하면 `engine/kit.py` 와 `engine/sim.py`, `web/engine.js` 에 kind 를 추가하고 `node web/check.mjs` 로 두 엔진을 대조합니다.
+- 아직 표현 못 하는 것: 돌진·보호막·회복·군중 제어, 충전형 스킬, 변신. 필요하면 `engine/kit.py` 와 `engine/sim.py` 에 kind 를 추가합니다.
 
 ## 추가 순서
 1. 위키에서 수치와 피해 분류 확인 → `kits/<Champion>.json` 작성
 2. `tests/test_engine.py` 에 스킬 수치 테스트 추가
 3. `python3 -m engine trade --champ <챔피언> --target <상대>:<유형>` 으로 딜교 확인
-4. `python3 web/build.py && node web/check.mjs` (웹 페이지에 자동 반영)
+4. `python3 -m engine.suggest <Champ> && python3 web/build.py` (웹 페이지에 반영)
+
+수동 킷이 없으면 `engine/autokit.py` 가 Meraki 데이터(`data/abilities_meraki.txt`)로 자동 킷을 만듭니다(`auto: true`).

@@ -22,6 +22,8 @@ CD_OVERRIDE = {("Teemo", "R"): 30.0, ("Gangplank", "E"): 18.0, ("Yasuo", "E"): 1
                ("Ivern", "W"): 20.0, ("Belveth", "R"): 100.0, ("Kassadin", "R"): 6.0}
 MIN_CD = 1.0   # 이보다 짧은 쿨다운은 1초로 (카시오페아 E 처럼 실제로 짧은 스킬은 예외)
 MIN_CD_EXEMPT = {("Cassiopeia", "E")}
+# 쿨다운은 사용 효과의 것이고 피해는 기본 지속 효과(평타마다)인 스킬
+PASSIVE_ONHIT = {("Varus", "W")}
 
 _cache: dict | None = None
 
@@ -85,7 +87,8 @@ def load_all() -> dict:
                 a["slow"] = {"pct": [x / 100 for x in slow_v] if isinstance(slow_v, list) else slow_v / 100, "dur": 1.5}
             if kind == "e" and has_dmg:
                 a["kind"] = "empower"
-            elif not cd:
+            elif not cd or (champ, key) in PASSIVE_ONHIT:
+                cd = ""
                 if not has_dmg:
                     continue
                 a["kind"] = "onhit"

@@ -15,7 +15,7 @@ try { role = localStorage.getItem("nm-role") || "TOP"; } catch (e) {}
 function home() {
   app.innerHTML = `
     <header class="hero"><h1>뉴메타 연구소</h1>
-      <p>챔피언을 고르면 지금 많이 쓰는 빌드와, 계산상 그보다 나은 <b>새 빌드(아이템 · 룬 · 스킬 선마)</b>를 보여 줍니다. 더 나은 게 없으면 추천하지 않습니다.</p></header>
+      <p>챔피언을 고르면 지금 많이 쓰는 빌드와, 스킬 구조와 딱 맞물리는 아이템·룬을 찾아 <b>왜 먹히는지</b>와 함께 보여 줍니다. 계산상 메타보다 나은 게 없으면 추천하지 않습니다.</p></header>
     <input type="search" id="q" placeholder="챔피언 검색 (예: 르블랑, 티모)" value="${esc(q)}" autocomplete="off">
     <nav class="tabs" id="roles">${ROLES.map(([r, n]) => `<button class="tab${r === role && !q ? " on" : ""}" data-r="${r}">${n}</button>`).join("")}</nav>
     <div id="list"></div>
@@ -66,7 +66,8 @@ function fmt(v, unit) { return unit === "배" ? v.toFixed(2) + "배" : Math.roun
 
 function card(b) {
   return `<article class="card">
-    <div class="top"><h4>${esc(b.title)}</h4><span class="gain">메타 대비 +${b.gain}%</span></div>
+    <div class="top"><h4>${esc(b.title)}</h4><span class="gain">${b.intent === "duel" ? "1:1 결투" : "라인전 딜교"} +${b.gain}%</span></div>
+    ${b.hook_line ? `<p class="hook">${esc(b.hook_line)}</p>` : ""}
     ${buildBlock({ keystone: b.keystone, keystone_id: b.keystone_id, tree: b.tree, items: b.items, order: b.order }, { ks: b.ks_new, order: b.order_new })}
     <ul class="why">${b.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
     <details><summary>${esc(b.metric)} · 상대별 숫자</summary>
@@ -95,7 +96,7 @@ function champ(k, rk) {
       ${start.length ? `<div class="ln"><span class="lb">시작</span><span class="its">${start.map(it => itemChip(it)).join("")}</span></div>` : ""}
       ${opts.length ? `<div class="ln"><span class="lb">후반 선택</span><span class="its">${opts.map(it => itemChip(it)).join("")}</span></div>` : ""}
       </div></section>
-    <section><h3>추천 새 빌드</h3>
+    <section><h3>시도해 볼 시너지 빌드</h3>
       ${r.builds.length ? r.builds.map(card).join("") : `<p class="empty">계산해 보니 지금 빌드보다 확실히 나은 조합이 없습니다. 지금 빌드를 그대로 쓰는 게 좋습니다.</p>`}
       ${r.notes.length ? `<p class="note">${r.notes.map(esc).join(" ")}</p>` : ""}
     </section>
@@ -108,7 +109,7 @@ function champ(k, rk) {
 function method() {
   return `<details class="how"><summary>어떻게 계산했나요?</summary>
     <p>지금 빌드는 ${esc(D.source)} 통계에서 가장 많이 쓰는 룬 핵심, 핵심 아이템, 스킬 선마입니다. 패치 ${esc(D.riot_patch)}.</p>
-    <p>새 빌드는 지금 빌드에서 출발해 아이템 칸, 룬 핵심, 스킬 선마를 하나씩 바꿔 보며 점수가 오르는 쪽으로 찾았습니다. 상대는 ${D.targets.map(esc).join(", ")}입니다.</p>
+    <p>먼저 스킬 구조에서 연결고리(평타마다 터지는 스킬, AD 챔피언의 숨은 AP 계수, 평타 강화 스킬과 주문검, 짧은 쿨 스킬, 체력 비례 피해 등)를 찾고, 그 고리에 맞는 아이템을 지금 빌드의 한 칸에 넣어 계산했습니다. 어울리는 룬도 함께 시험했습니다. 상대는 ${D.targets.map(esc).join(", ")}입니다.</p>
     <ul><li><b>1:1 결투형</b>: 상대가 나를 잡는 시간 ÷ 내가 상대를 잡는 시간 (레벨 11, 신발 + 아이템 3개).</li>
     <li><b>라인전 딜교형</b>: 레벨 9에 첫 아이템으로 짧은 딜교(스킬 + 평타)를 20초 동안 반복한 피해. 결투 우위가 10% 넘게 떨어지면 버립니다.</li></ul>
     <p>추천 조건: 메타보다 ${D.min_gain}% 이상 좋아야 하고, 챔피언 성향에 맞는 아이템만 씁니다 (AP 계수가 없는 AD 챔피언에게 AP 아이템을 넣지 않는 식). 이동 불가 기술이 있는 챔피언에게만 여진·빙결 강화를 고려합니다.</p>

@@ -369,6 +369,91 @@ def explain(champ, pf, intent, base, new, b_ev, n_ev, start):
     return why[:6]
 
 
+def _avg(x):
+    return sum(x) / len(x) if isinstance(x, list) else (x or 0)
+
+
+def _cd5(a):
+    c = a.get("cd")
+    return (c[-1] if isinstance(c, list) else c) if c else None
+
+
+def hooks(champ, pf):
+    """스킬 구조에서 아이템·룬과 맞물릴 연결고리를 찾습니다. (이름, 한 줄 원리, 후보 아이템, 후보 룬)"""
+    kit = GD.kit(champ) or {}
+    ab = kit.get("abilities", {})
+    out = []
+    onhit = [k for k, a in ab.items() if a["kind"] == "onhit" and any(v for v in a.get("dmg", {}).values())]
+    if onhit:
+        k = onhit[0]
+        out.append(("onhit", f"평타마다 터지는 {k}", f"{k}는 평타를 칠 때마다 피해가 붙는 스킬이라, 공격 속도를 올리면 그만큼 스킬 피해도 같이 늘어납니다.",
+                    ["3032", "3124", "6675", "3153", "3302", "3091"] + (["3115"] if pf["ap"] >= 0.5 else []), ["lethal_tempo", "hail_of_blades"]))
+    apk = [k for k, a in ab.items() if _avg(a.get("dmg", {}).get("ap", 0)) >= 0.2]
+    if not pf["magic"] and pf["ap"] >= 0.5:
+        out.append(("hidden_ap", "AD 챔피언의 숨은 AP 계수",
+                    f"{'·'.join(apk)}에 AP 계수가 합 {pf['ap']*100:.0f}% 붙어 있어, 평타·스킬에 마법 피해를 얹는 아이템이 놀고 있던 계수를 깨웁니다.",
+                    ["3115", "3124", "3100", "2510", "4633"], ["deathfire", "electrocute"]))
+    emp = [k for k, a in ab.items() if a["kind"] == "empower" and k != "R" and (_cd5(a) or 99) <= 8]
+    if emp:
+        k = emp[0]
+        sb = ((["3078"] + (["6662"] if pf["tags"] & {"Fighter", "Tank"} else [])) if not pf["magic"] else []) \
+            + (["3100", "2510"] if pf["ap"] >= 0.4 or pf["magic"] else []) + (["3508"] if "Marksman" in pf["tags"] else [])
+        out.append(("spellblade", f"{k} 평타 강화 + 주문검",
+                    f"{k}는 쿨 {_cd5(ab[k]):.0f}초짜리 평타 강화 스킬이라, 쓸 때마다 주문검(스킬 뒤 다음 평타 강화)이 같이 터져 한 번의 평타에 두 번 강화가 겹칩니다.",
+                    sb, ["press_the_attack", "electrocute"]))
+    short = [k for k, a in ab.items() if a["kind"] == "nuke" and a.get("spell") and _cd5(a) and _cd5(a) <= 5 and any(v for v in a.get("dmg", {}).values())]
+    if short:
+        cds = ", ".join(f"{k} {_cd5(ab[k]):.0f}초" for k in short)
+        items = (["6653", "2503"] if pf["magic"] else []) + (["3161", "6692"] if not pf["magic"] and "Marksman" not in pf["tags"] else [])
+        out.append(("spam", "짧은 쿨 스킬 난사",
+                    f"{cds}마다 스킬을 맞힐 수 있어, 스킬 적중마다 쌓이거나 다시 붙는 효과(화상, 쇼진 중첩, 죽음불꽃 손길)가 끊기지 않습니다.",
+                    items, ["deathfire", "arcane_comet", "aery"]))
+    slows = [k for k, a in ab.items() if a.get("slow")]
+    if not slows and pf["magic"] and len([1 for a in ab.values() if a["kind"] == "nuke" and a.get("spell")]) >= 2:
+        out.append(("kite", "둔화가 없는 스킬에 둔화 붙이기",
+                    "스킬에 둔화가 없어 근접 상대에게 붙잡히기 쉬운데, 스킬 피해마다 둔화를 거는 아이템으로 거리를 벌립니다.",
+                    ["3116"], ["phase_rush", "glacial"]))
+    if not pf["magic"] and (pf["tags"] & {"Fighter", "Tank"}) and "tank" in pf["meta_kinds"]:
+        out.append(("hp_ad", "체력을 공격력으로",
+                    "이미 체력 아이템을 올리는 챔피언이라, 체력을 공격력으로 바꾸거나 체력 비례 피해를 주는 아이템이 두 가지 일을 동시에 합니다.",
+                    ["2501", "3084", "3748", "3053"], ["grasp", "conqueror"]))
+    hp = [k for k, a in ab.items() if _avg(a.get("dmg", {}).get("target_max_hp", 0)) > 0]
+    if hp and not pf["magic"]:
+        out.append(("anti_tank", f"{hp[0]}의 최대 체력 비례 피해",
+                    f"{hp[0]}가 상대 최대 체력 비례 피해라 체력이 많은 상대일수록 세지는데, 방어 관통을 더하면 탱커를 녹이는 속도가 크게 붙습니다.",
+                    ["3036", "3071", "6694", "3153"], ["conqueror", "lethal_tempo"]))
+    return out
+
+
+def try_hook(champ, meta_items, meta_ks, order, base_ev, pool_ok, hook, kss):
+    """연결고리 하나: 후보 아이템을 메타 빌드의 한 칸에 넣고, 어울리는 룬도 시험. 가장 좋은 묶음 반환."""
+    _, title, line, items, runes = hook
+    best = None
+    bd = gmean([v["duel"] for v in base_ev.values()])
+    bl = gmean([v["lane"] for v in base_ev.values()])
+    cands = [i for i in items if i in GD.items and i not in meta_items and pool_ok(i)]
+    tried = []
+    for c in cands:
+        for j in range(1, len(meta_items)):
+            if meta_items[j] in SUPPORT_ITEMS:
+                continue
+            its = meta_items[:j] + [c] + meta_items[j + 1:]
+            tried.append(its)
+    if not tried:
+        tried = [list(meta_items)]
+    for its in tried:
+        for ks in [meta_ks] + [r for r in runes if r in kss and r != meta_ks]:
+            ev = evaluate(champ, its, ks, order)
+            d = gmean([v["duel"] for v in ev.values()]) / bd - 1
+            l = gmean([v["lane"] for v in ev.values()]) / bl - 1
+            sc = max(d, l * 0.8) + 0.3 * min(d, l)
+            if its == meta_items and ks == meta_ks:
+                continue
+            if best is None or sc > best[0]:
+                best = (sc, its, ks, ev, d * 100, l * 100)
+    return best
+
+
 def analyze(row):
     champ, role = row["champion"], row["role"]
     if champ not in GD.champions:
@@ -414,33 +499,37 @@ def analyze(row):
     base_ev = evaluate(champ, meta_items, meta_ks, order)
     res["base"] = _summ(base_ev)
     found = []
-    intents = ["duel", "lane"]
-    for intent in intents:
-        items, ks, od, ev = search(champ, meta_items, meta_ks, order, pool, kss, intent, base_ev)
-        gain = (score(ev, intent) / score(base_ev, intent) - 1) * 100 if intent != "kite" else score(ev, intent) - score(base_ev, intent)
-        changes = len([i for i in items if i not in meta_items]) + (ks != meta_ks) + (od != order)
-        if changes == 0 or (intent != "kite" and not (MIN_GAIN <= gain <= 80)) or (intent == "kite" and gain < 15):
+    pool_set = set(pool)
+    for hook in hooks(champ, pf):
+        r = try_hook(champ, meta_items, meta_ks, order, base_ev, lambda i: i in pool_set or allowed(pf, GD.items[i]), hook, kss)
+        if not r:
             continue
-        key = (tuple(sorted(items)), ks, od)
+        sc, items, ks, ev, dg, lg = r
+        if max(dg, lg) < MIN_GAIN or max(dg, lg) > 80 or min(dg, lg) < -10:
+            continue
+        intent = "duel" if dg >= lg else "lane"
+        key = (tuple(sorted(items)), ks, order)
         if any(f["_key"] == key for f in found):
             continue
+        gain = dg if intent == "duel" else lg
         rows = []
         for t, lab in ((k, l) for k, _, l, _ in TARGETS):
             b, n = base_ev[t], ev[t]
             if intent == "duel":
                 rows.append({"target": lab, "base": round(b["duel"], 2), "new": round(n["duel"], 2), "unit": "배", "better": n["duel"] > b["duel"]})
-            elif intent == "lane":
-                rows.append({"target": lab, "base": round(b["lane"]), "new": round(n["lane"]), "unit": "", "better": n["lane"] > b["lane"]})
             else:
-                rows.append({"target": lab, "base": round(b["kite"]), "new": round(n["kite"]), "unit": "유닛/초", "better": n["kite"] > b["kite"]})
-        found.append({"_key": key, "intent": intent, "title": INTENTS[intent][0], "metric": INTENTS[intent][1],
-                      "gain": round(gain, 1), "gain_unit": "%" if intent != "kite" else "유닛/초",
-                      "keystone": _ksname(ks), "keystone_id": GD.runes[ks].get("id"), "tree": TREE[ks][0],
+                rows.append({"target": lab, "base": round(b["lane"]), "new": round(n["lane"]), "unit": "", "better": n["lane"] > b["lane"]})
+        why = explain(champ, pf, intent, (meta_items, meta_ks, order), (items, ks, order), base_ev, ev, start)
+        found.append({"_key": key, "hook": hook[0], "title": hook[1], "hook_line": hook[2], "intent": intent,
+                      "metric": INTENTS[intent][1], "gain": round(gain, 1), "other_gain": round(lg if intent == "duel" else dg, 1),
+                      "keystone": _ksname(ks), "keystone_id": GD.runes[ks].get("id") if ks else row["ks_id"], "tree": TREE.get(ks, ("", 0))[0],
                       "items": [{"id": i, "name": GD.items[i]["name"], "new": i not in meta_items, "calc": i in GD.effects or not _has_passive(i)} for i in items],
-                      "order": od, "order_new": od != order, "ks_new": ks != meta_ks,
-                      "why": explain(champ, pf, intent, (meta_items, meta_ks, order), (items, ks, od), base_ev, ev, start),
-                      "rows": rows, "summary": _summ(ev),
-                      "all_better": all(r["better"] for r in rows)})
+                      "order": order, "order_new": False, "ks_new": ks != meta_ks,
+                      "why": why, "rows": rows, "summary": _summ(ev), "score": sc, "all_better": all(r["better"] for r in rows)})
+    found.sort(key=lambda f: -f["score"])
+    found = found[:2]
+    for f in found:
+        f.pop("score")
     for f in found:
         f.pop("_key")
     res["builds"] = found

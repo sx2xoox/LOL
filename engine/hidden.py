@@ -29,6 +29,8 @@ PICK_MAX = 15.0      # 같은 자리에서 이 비율(%) 이하로 쓰이면 '�
 WR_GAP = 2.0         # 같은 자리 평균보다 최소 이만큼(%p) 높아야
 Z_MIN = 2.0
 MAX_PER_ROLE = 3
+# 이기고 있을 때만 사는 눈덩이 아이템: 승률이 '이기고 있어서 산' 효과로 부풀어 판정에서 뺌
+SNOWBALL = {"3041"}   # 메자이의 영혼약탈자
 
 
 def _record(v):
@@ -75,7 +77,7 @@ def mine(champ: str, role: str, data: dict, ok=lambda iid: True) -> list:
         if G < 500:
             continue
         for iid, w, g in row:
-            if g < MIN_GAMES or not ok(iid):
+            if g < MIN_GAMES or iid in SNOWBALL or not ok(iid):
                 continue
             # 이 아이템을 뺀 같은 자리 나머지 판과 비교 (두 비율 차이 z 검정)
             g0, w0 = G - g, W - w

@@ -84,13 +84,14 @@ function card(b) {
 const sgn = v => (v > 0 ? "+" : "") + v + "%";
 function hiddenCard(h) {
   const it = { id: h.id, name: h.name };
-  const c = h.calc;
   return `<article class="card hidden">
     <div class="top"><h4>${img("item", h.id, h.name, "big")} ${esc(h.name)}</h4><span class="gain">승률 +${h.gap}%p</span></div>
     <p class="stat"><b>${esc(h.slot_ko)} 아이템으로 산 ${h.games.toLocaleString()}판, 승률 ${h.wr}%.</b> 같은 자리에 다른 아이템을 산 판은 ${h.slot_wr}%. 이 자리에서 ${h.pick}%만 고르는 아이템입니다.</p>
     <p class="hook">${h.hook_title ? `<b>${esc(h.hook_title)}</b>: ` : ""}${esc(h.hook_line)}</p>
-    ${h.build ? `<p class="sub">핵심 칸에서 ${esc(h.build.replaces)} 대신 일찍 올리면 (계산, 레벨 11): 1:1 결투 ${sgn(c.duel)}, 라인전 딜교 ${sgn(c.lane)}</p>
-      ${buildBlock(h.build, { ks: h.build.ks_new })}` : `<div class="bld"><div class="ln"><span class="lb">추가</span><span class="its">${itemChip(it, true)}</span></div></div>`}
+    ${h.build && Math.max(h.calc.duel, h.calc.lane) >= 5 ? `<p class="sub">핵심 칸에서 ${esc(h.build.replaces)} 대신 일찍 올려도 좋습니다 (계산, 레벨 11): 1:1 결투 ${sgn(h.calc.duel)}, 라인전 딜교 ${sgn(h.calc.lane)}</p>
+      ${buildBlock(h.build, { ks: h.build.ks_new })}`
+    : `<p class="sub">핵심 3코어를 다 맞춘 뒤 ${esc(h.slot_ko)}로 사는 아이템입니다.${h.calc && h.calc.duel < 0 ? ` 일찍 올리면 계산상 오히려 약해집니다 (결투 ${sgn(h.calc.duel)}).` : ""}</p>
+      <div class="bld"><div class="ln"><span class="lb">${esc(h.slot_ko)}</span><span class="its">${itemChip(it, true)}</span></div></div>`}
   </article>`;
 }
 

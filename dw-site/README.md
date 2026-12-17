@@ -1,0 +1,67 @@
+# [DW] L'Abysse — 마인크래프트 낚시 서버 홍보 사이트
+
+딥디크 라벨 같은 이탤릭 세리프 타이포 + 심해 수심 등고선 WebGL 셰이더 + 3D 어부 캐릭터 + 낚시 미니 체험.
+
+```bash
+cd dw-site
+npm install
+npm run dev        # http://localhost:5173
+npm run build && npm run preview
+```
+
+## 구조
+
+```
+dw-site/
+├─ index.html                     폰트(Cormorant Garamond Italic / Inter) 로드
+├─ public/
+│  ├─ fisherman.glb               ← 직접 넣기 (없으면 복셀 어부 Fallback)
+│  └─ rare_fish.glb               ← 직접 넣기 (없으면 복셀 잉어 Fallback)
+└─ src/
+   ├─ config.js                   서버명·주소·챕터·어종 도감·낚시 타이밍 ← 여기만 고치면 됨
+   ├─ App.jsx                     레이어 구성 (고정 캔버스 + 4개 챕터 + UI)
+   ├─ shaders/contour.js          수심 등고선 GLSL (fbm 높이장 · 커서 워프 · 동심원 리플)
+   ├─ lib/
+   │  ├─ fx.js                    매 프레임 공유 값 (마우스·스크롤·리플 버퍼) — React 리렌더 없음
+   │  ├─ store.js                 zustand (챕터·낚시 상태·도감 기록)
+   │  ├─ nav.js / rig.js / math.js / copy.js / three-utils.js
+   ├─ hooks/
+   │  ├─ useSnapScroll.js         휠 1회 = 챕터 1개 (Lenis + GSAP ticker, 터치 스와이프·키보드)
+   │  ├─ useReveal.js             ScrollTrigger 글자·라인 리빌
+   │  └─ useAssetAvailable.js     .glb 존재 확인 → GLB / Fallback 분기
+   └─ components/
+      ├─ canvas/                  Scene(조명·카메라·성능) · Background · Fisherman · FishingRig · RareFish
+      ├─ sections/                Intro · CastCatch · Species · Join
+      └─ dom/                     Header · ChapterNav · CopyButton · Cursor · Loader · SplitChars
+```
+
+## 낚시 체험 흐름 (02. CAST & CATCH)
+
+`idle → charging(길게 누름) → casting(찌 비행) → waiting(작은 파문) → bite(흔들림) → caught | missed`
+
+- 누른 시간 = 힘(0~100%). 힘이 셀수록 `minPower` 가 높은 희귀 어종이 풀에 들어옵니다 (`config.js` 의 `SPECIES`).
+- 착수 지점의 화면 좌표가 셰이더 리플 버퍼로 들어가 등고선에 동심원이 퍼집니다. 찌는 매 프레임 같은 좌표로 재투영되어 리플 중심에 붙어 있습니다.
+- 대기 중 너무 일찍 누르면 `Trop tôt`, 입질 후 1.3초 안에 못 누르면 놓칩니다.
+- 낚은 어종은 03 도감에 기록(골드 점)됩니다.
+
+## 내 GLB 넣기
+
+1. `public/fisherman.glb`, `public/rare_fish.glb` 로 저장 → 새로고침하면 자동 교체.
+2. 크기·중심은 자동 정규화. 낚싯줄 시작점만 `ASSETS.fishermanRodTip` 으로 맞추세요.
+3. Draco 압축 GLB 는 drei 가 gstatic CDN 의 디코더를 받습니다(오프라인이면 압축 없이 내보내기).
+4. 리깅 없는 정적 모델이어도 힘 모으기·캐스팅·낚아챔 때 몸 전체 기울기로 자세가 읽히게 해 두었습니다.
+
+## 성능 메모
+
+- 캔버스 1개(배경 셰이더 + 3D)만 사용, `pointer-events: none`. 마우스·스크롤 값은 ref/뮤터블 객체로 전달해 React 리렌더 없음.
+- 모바일: DPR 최대 1.5, 안티에일리어싱 끔, fbm 옥타브 4 → 2, RoundedBox 분할 축소.
+- `PerformanceMonitor` 가 FPS 하락 시 DPR 을 단계적으로 낮춤.
+- HDRI 는 `Lightformer` 로 직접 구성 (외부 .hdr 다운로드 없음).
+- three/r3f 번들은 지연 로드 → 첫 화면(타이포·로더)은 react + gsap/lenis 만으로 뜸.
+- `prefers-reduced-motion` 존중.
+
+## 다음 단계 후보
+
+- 어종별 GLB (`SPECIES[i].model`) 와 낚시 성공 사운드(앰비언트 물소리)
+- 서버 상태 API 연동 (접속자 수) — 04 섹션 `FACTS`
+- OG 이미지·파비콘

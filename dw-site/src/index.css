@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background: #0d0f12;
+    color: #f4efe6;
+    /* 네이티브 스크롤은 막고, 스냅 전환은 Lenis 로만 */
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    touch-action: pinch-zoom;
+    font-family: Inter, 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+    font-weight: 300;
+  }
+  /* 한글은 이탤릭 세리프가 없으므로 정자체 유지 */
+  :lang(ko) .font-serif {
+    font-synthesis: none;
+  }
+  ::selection {
+    background: #c8b288;
+    color: #0d0f12;
+  }
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 1px solid #c8b288;
+    outline-offset: 6px;
+  }
+  /* 데스크톱 커스텀 커서 사용 시 기본 커서 숨김 */
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-sans text-[10px] font-light uppercase tracking-label text-ivory/55;
+  }
+}
+
+@keyframes specIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

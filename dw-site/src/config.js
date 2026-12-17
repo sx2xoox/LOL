@@ -19,10 +19,10 @@ export const ASSETS = {
   // 다른 곳(CDN 등)에 올린 모델을 쓰려면 빌드할 때 VITE_FISHERMAN_URL / VITE_RARE_FISH_URL 로 덮어쓴다
   fisherman: import.meta.env.VITE_FISHERMAN_URL || `${BASE}fisherman.glb`,
   rareFish: import.meta.env.VITE_RARE_FISH_URL || `${BASE}rare_fish.glb`,
-  // Tripo 로 생성한 모델 (text_to_model, HD v3.1). 사이트 기준: 어부는 정면 +z, 물고기는 머리 +x
+  // Tripo 로 생성한 모델 (text_to_model HD v3.1 → 어부는 rig_model 로 mixamo 뼈대 리깅). 사이트 기준: 어부는 정면 +z, 물고기는 머리 +x
   fishermanYaw: -Math.PI / 2, // 원본은 +x 를 바라봄
   rareFishYaw: Math.PI / 2, // 원본은 머리가 +z
-  // 키 1.9 로 맞추고 yaw 를 적용한 뒤 낚싯대 끝 위치 (모델 로컬 좌표, 오른손 = -x)
+  // 리깅 없는 모델일 때만 쓰는 낚싯대 끝 위치 (리깅된 모델은 손뼈에 붙인 새 낚싯대 끝을 자동으로 씀)
   fishermanRodTip: [-0.74, 0.75, 0.33],
 }
 

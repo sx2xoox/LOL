@@ -24,8 +24,9 @@ export function Species() {
       ref={ref}
       id="species"
       data-chapter="2"
-      className="relative flex h-[100svh] flex-col justify-end overflow-hidden px-6 pb-24 md:justify-center md:px-[8vw] md:pb-0"
+      className="relative h-[100svh]"
     >
+      <div data-scrub className="absolute inset-0 flex flex-col justify-end px-6 pb-24 md:justify-center md:px-[8vw] md:pb-0">
       {/* 좌측: 제목 + 어종 리스트 */}
       <div className="relative z-10 max-w-md">
         <p data-reveal="fade" className="label mb-4 md:mb-5">03 — Rare Species</p>
@@ -111,6 +112,7 @@ export function Species() {
         </dl>
         <p className="mt-5 text-[13px] leading-relaxed text-cream/75">{sp.note}</p>
       </aside>
+      </div>
     </section>
   )
 }

@@ -3,7 +3,8 @@
 //  · 카메라: 수면 위 2.4m 에서 수평선을 바라봄. 챕터가 넘어가면 시선을 아래로 내려 물을 들여다봄
 //  · 수면: 지수-사인 파동 합(심해 분산 관계 ω = √(gk)), 픽셀보다 작은 파장은 꺼서 지글거림 방지
 //  · 셰이딩: 프레넬 반사(하늘·구름) + 물속 산란색 + 파도 마루 서브서피스 + 태양 정반사(윤슬 길)
-//  · 상호작용: 커서 = 수면 잔물결, 길게 누르기 = 소용돌이, 찌 착수 = 수면에 퍼지는 원형 파문·거품
+//  · 상호작용: 커서 = 여러 파장이 섞여 사그라드는 잔물결, 길게 누르기 = 소용돌이,
+//    찌 착수 = 분산 파문(긴 파장이 앞서고 짧은 파장이 뒤따름, 법선만 흔들어 반사가 일그러짐) + 짧은 물보라
 //    (리플 좌표는 화면 uv 로 들어오고 같은 카메라로 수면에 투영하므로 찌 위치와 정확히 맞물림)
 // ─────────────────────────────────────────────────────────────
 
@@ -162,29 +163,50 @@ export const oceanFragment = /* glsl */ `
       vec3 w = waves(wpos, t, fp);
       vec2 grad = w.yz;
 
-      float mf = exp(-md * md * 0.6);
-      grad += normalize(dm + 1e-4) * cos(md * 9.0 - t * 6.0) * mf * (0.012 + uEnergy * 0.06);
+      // 커서: 손끝으로 수면을 스치듯 — 여러 파장이 섞인 잔물결이 퍼지고 거리·시간에 따라 사그라듦
+      float mfade = exp(-md * 0.9) / sqrt(md + 0.35);
+      float mvis = 1.0 - smoothstep(0.12, 0.45, fp * 14.0 * 0.159);
+      float mdh = (-9.0 * sin(md * 9.0 - t * 5.2) - 0.6 * 14.0 * sin(md * 14.0 - t * 7.4 + 1.3)) * mfade * mvis;
+      grad += normalize(dm + 1e-4) * mdh * (0.0015 + uEnergy * 0.009);
 
-      // 찌 착수 파문 + 거품
+      // 찌 착수: 분산 파문 — 긴 파장일수록 빨리 퍼지고(앞장섬), 짧은 파장이 뒤따름.
+      //  높이 h(r) 의 r 미분만 수면 법선에 넣으므로, 흰 테두리 대신 하늘·햇빛 반사가 동심원으로 일그러져 보임.
+      //  거품은 착수 순간 중심의 작은 물보라와 첫 마루의 옅은 거품만.
       float foam = 0.0;
       for (int i = 0; i < MAX_RIPPLES; i++) {
         vec4 r = uRipples[i];
         float age = t - r.z;
-        if (age < 0.0 || age > 6.0) continue;
+        if (age < 0.0 || age > 7.0) continue;
         vec2 rp = planeHit(ro, camRay(r.xy, aspect, pitch, yaw));
         vec2 dv = pos - rp;
         float d = length(dv);
-        float x = d - age * 1.1;
-        float env = exp(-age * 0.75) * r.w;
-        float band = exp(-x * x * 2.5);
-        float rk = 7.0;
-        float rvis = 1.0 - smoothstep(0.12, 0.45, fp * rk * 0.159);
-        grad += normalize(dv + 1e-4) * cos(x * rk) * band * env * 0.22 * rvis;
+        if (d > age * 1.5 + 1.2) continue;               // 아직 파문이 닿지 않은 곳
+        float env = r.w * exp(-age * 0.5) / sqrt(1.0 + d * 1.6);
+        float dh = 0.0;
+        // 세 개의 파열 (속도, 파수, 폭, 세기)
+        vec4 tr[3];
+        tr[0] = vec4(1.30, 6.0, 0.60, 1.00);
+        tr[1] = vec4(0.95, 10.0, 0.45, 0.65);
+        tr[2] = vec4(0.65, 16.0, 0.32, 0.40);
+        for (int j = 0; j < 3; j++) {
+          vec4 q = tr[j];
+          float x = d - age * q.x;
+          float g = exp(-x * x / (q.z * q.z));
+          float vis = 1.0 - smoothstep(0.12, 0.45, fp * q.y * 0.159);
+          // d/dr [ g(x)·cos(kx) ]
+          dh += q.w * vis * g * (-q.y * sin(q.y * x) - 2.0 * x / (q.z * q.z) * cos(q.y * x));
+        }
+        grad += normalize(dv + 1e-4) * dh * env * 0.028;
+
+        // 물보라: 착수 직후 중심에서 잠깐, 가장자리가 들쭉날쭉한 흰 거품
         float a2 = atan(dv.y, dv.x);
-        float broken = 0.5 + 0.5 * sin(a2 * 11.0 + sin(a2 * 4.0 + age * 2.0) * 2.5 + age * 1.5);
-        float fw = max(0.06, fp * 1.5);
-        foam += exp(-x * x / (fw * fw)) * env * (0.25 + 0.75 * broken) * 0.9;
-        foam += exp(-d * d * 6.0) * exp(-age * 2.5) * r.w;            // 중심 물보라
+        float broken = 0.5 + 0.5 * sin(a2 * 9.0 + sin(a2 * 3.0 + r.z * 7.0) * 3.0);
+        float splashR = 0.18 + age * 0.5;
+        foam += smoothstep(splashR, splashR * 0.35, d) * exp(-age * 3.2) * r.w * (0.45 + 0.55 * broken) * 0.8;
+        // 첫 마루를 따라가다 금방 사라지는 옅은 거품
+        float lead = d - age * 1.30;
+        float fw = max(0.08, fp * 1.5);
+        foam += exp(-lead * lead / (fw * fw)) * exp(-age * 2.2) * r.w * broken * 0.25;
       }
 
       vec3 n = normalize(vec3(-grad.x, 1.0, -grad.y));

@@ -19,8 +19,9 @@ export function Join() {
       ref={ref}
       id="join"
       data-chapter="3"
-      className="relative flex h-[100svh] flex-col justify-center overflow-hidden px-6 md:px-[8vw]"
+      className="relative h-[100svh]"
     >
+      <div data-scrub className="absolute inset-0 flex flex-col justify-center px-6 md:px-[8vw]">
       <div className="max-w-5xl -translate-y-[6svh] md:-translate-y-[3svh]">
         <p data-reveal="fade" className="label mb-5">04 — Join Server</p>
         <h2 className="relative font-display text-[clamp(3rem,7.2vw,6.8rem)] font-black uppercase leading-[0.88]">
@@ -60,6 +61,7 @@ export function Join() {
       <p data-reveal="fade" className="absolute bottom-20 left-6 right-6 text-[11px] text-cream/45 md:bottom-24 md:left-[8vw]">
         © 2026 {SERVER.tag} — Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
       </p>
+      </div>
     </section>
   )
 }

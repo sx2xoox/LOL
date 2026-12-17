@@ -13,8 +13,9 @@ export function Intro() {
       ref={ref}
       id="intro"
       data-chapter="0"
-      className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden px-6"
+      className="relative h-[100svh]"
     >
+      <div data-scrub className="absolute inset-0 flex flex-col items-center justify-center px-6">
       <p data-reveal="fade" className="label mb-5 text-center md:mb-7">
         {SERVER.tag} <span className="mx-2 text-sun">●</span> Minecraft Fishing Server
       </p>
@@ -57,6 +58,7 @@ export function Intro() {
           </svg>
         </span>
       </button>
+      </div>
     </section>
   )
 }

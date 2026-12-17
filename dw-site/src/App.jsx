@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { fx } from './lib/fx'
-import { useSnapScroll } from './hooks/useSnapScroll'
+import { useSmoothScroll } from './hooks/useSmoothScroll'
 import { Header } from './components/dom/Header'
 import { ChapterNav } from './components/dom/ChapterNav'
 import { Cursor } from './components/dom/Cursor'
@@ -14,7 +14,7 @@ import { Join } from './components/sections/Join'
 const Scene = lazy(() => import('./components/canvas/Scene'))
 
 export default function App() {
-  useSnapScroll()
+  useSmoothScroll()
 
   // 전역 포인터 → 셰이더/3D 패럴랙스용 정규화 좌표
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function App() {
       </Suspense>
 
       <Header />
-      <main className="relative z-10">
+      <main className="relative z-10 overflow-x-clip">
         <Intro />
         <CastCatch />
         <Species />

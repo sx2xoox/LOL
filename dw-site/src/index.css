@@ -7,14 +7,16 @@
   body {
     background: #0b253a;
     color: #fff7ea;
-    /* 네이티브 스크롤은 막고, 스냅 전환은 Lenis 로만 */
-    overflow: hidden;
     overscroll-behavior: none;
+    /* 스크롤바 대신 하단 인디케이터의 진행선으로 위치를 보여 줌 */
+    scrollbar-width: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  html::-webkit-scrollbar {
+    display: none;
+  }
   body {
-    touch-action: pinch-zoom;
     font-family: Inter, 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
     font-weight: 400;
     word-break: keep-all;

@@ -183,13 +183,13 @@ export function CastCatch() {
       ref={ref}
       id="cast"
       data-chapter="1"
-      className="relative h-[100svh] overflow-hidden"
+      className="relative h-[100svh]"
     >
       {/* 캐스팅 영역: 섹션 전체 */}
       <div
         data-cast-zone
         data-cursor="hover"
-        className="absolute inset-0 touch-none select-none"
+        className="absolute inset-0 touch-pan-y select-none [-webkit-touch-callout:none]"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -197,6 +197,8 @@ export function CastCatch() {
         onContextMenu={(e) => e.preventDefault()}
       />
 
+      {/* 스크롤 양에 따라 줄어들고 커지는 콘텐츠 (클릭은 아래 캐스팅 영역으로 통과) */}
+      <div data-scrub className="pointer-events-none absolute inset-0">
       {/* 좌측(모바일: 상단) 카피 — 클릭을 막지 않도록 pointer-events-none */}
       <div
         className={`pointer-events-none absolute left-6 right-6 top-20 transition-opacity duration-700 md:left-[8vw] md:right-auto md:top-auto md:bottom-[18svh] md:max-w-md ${
@@ -242,10 +244,13 @@ export function CastCatch() {
         </div>
       </div>
 
+      {sp && phase === 'caught' && <CatchCard sp={sp} onRelease={toIdle} />}
+      </div>
+
       {/* 입질 마커: 찌 위치에 퍼지는 링 */}
       {phase === 'bite' && (
         <div
-          className="pointer-events-none absolute"
+          className="pointer-events-none fixed z-20"
           style={{ left: `${fx.castUv.x * 100}%`, top: `${(1 - fx.castUv.y) * 100}%` }}
         >
           <span className="absolute h-16 w-16 -translate-x-1/2 -translate-y-1/2">
@@ -255,7 +260,6 @@ export function CastCatch() {
         </div>
       )}
 
-      {sp && phase === 'caught' && <CatchCard sp={sp} onRelease={toIdle} />}
     </section>
   )
 }
@@ -273,7 +277,7 @@ function CatchCard({ sp, onRelease }) {
   }, [sp])
 
   return (
-    <div className="absolute bottom-28 left-5 right-5 z-10 md:bottom-auto md:left-auto md:right-[8vw] md:top-1/2 md:w-80 md:-translate-y-1/2">
+    <div className="pointer-events-auto absolute bottom-28 left-5 right-5 z-10 md:bottom-auto md:left-auto md:right-[8vw] md:top-1/2 md:w-80 md:-translate-y-1/2">
     <div ref={root} className="glass p-6 md:p-7">
       <p data-card className="flex items-center gap-2">
         <span className="-rotate-3 font-hand text-2xl font-bold text-sun">Got one!</span>

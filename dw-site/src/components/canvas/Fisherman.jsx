@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -7,7 +7,7 @@ import { fx } from '../../lib/fx'
 import { rig } from '../../lib/rig'
 import { useStore } from '../../lib/store'
 import { clamp, damp, lerp, smooth } from '../../lib/math'
-import { normalizeModel } from '../../lib/three-utils'
+import { normalizeModel, replaceHeldRod } from '../../lib/three-utils'
 import { useAssetAvailable } from '../../hooks/useAssetAvailable'
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -28,7 +28,9 @@ const KEYS_MOBILE = [
 function sampleKeys(keys, p) {
   const i = clamp(Math.floor(p), 0, keys.length - 1)
   const j = Math.min(i + 1, keys.length - 1)
-  const t = smooth(clamp(p - i))
+  // 챕터 사이 값도 그대로 쓰되, 키 근처에서만 살짝 머무르게 (선형 70% + smoothstep 30%)
+  const u = clamp(p - i)
+  const t = lerp(u, smooth(u), 0.3)
   const a = keys[i]
   const b = keys[j]
   return {
@@ -92,27 +94,129 @@ export function Fisherman() {
 // ─────────────────────────────────────────────────────────────
 function GLBFisherman({ tipRef }) {
   const { scene } = useGLTF(ASSETS.fisherman)
-  const model = useMemo(() => normalizeModel(scene, 1.9, 'y', ASSETS.fishermanYaw), [scene])
   const pose = useRef()
+  const st = useRef({ armX: 0, foreX: 0, armZ: 0, leftZ: 0, leftX: 0, headY: 0, headX: 0, spineX: 0, lean: 0 })
 
-  // 리깅이 없는 정적 모델이어도 자세가 읽히도록 몸 전체를 기울입니다
+  // 리깅된 모델(mixamo 뼈대)이면: 낚싯대를 손뼈에 붙인 단단한 낚싯대로 바꾸고 뼈를 직접 움직임
+  const { model, bones, rod } = useMemo(() => {
+    const model = normalizeModel(scene, 1.9, 'y', ASSETS.fishermanYaw)
+    const bones = {}
+    model.traverse((o) => {
+      if (o.isBone) {
+        bones[o.name.replace(/^mixamorig:?/, '')] = o
+        o.userData.rest = o.quaternion.clone()
+      }
+    })
+    const rod = bones.RightHand ? replaceHeldRod(model, bones.RightHand.name) : null
+    return { model, bones, rod }
+  }, [scene])
+
+  useLayoutEffect(() => {
+    if (rod?.tipObject) tipRef.current = rod.tipObject
+  }, [rod, tipRef])
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1)
+    const t = state.clock.elapsedTime
     const { phase } = useStore.getState()
+    const since = fx.now - fx.castStart
+    const s = st.current
+
+    // 목표 자세 (모델 공간 축 기준 각도). 오른팔 x 회전: − = 낚싯대를 뒤로 젖힘, + = 앞(수면)으로
+    let armX = Math.sin(t * 1.1) * 0.04
+    let foreX = 0
+    let armZ = 0
+    let leftZ = 0.12 + Math.sin(t * 1.3) * 0.06
+    let leftX = Math.sin(t * 1.3 + 1) * 0.08
     let lean = 0
-    if (phase === 'charging') lean = -fx.power * 0.22
-    else if (phase === 'casting') lean = 0.12
-    else if (phase === 'bite') lean = Math.sin(state.clock.elapsedTime * 40) * 0.025
-    else if (phase === 'caught') lean = -0.15
-    pose.current.rotation.x = damp(pose.current.rotation.x, lean, 6, dt)
+    let lambda = 7
+    if (phase === 'charging') {
+      armX = -0.35 - fx.power * 0.75
+      foreX = -fx.power * 0.55
+      armZ = -fx.power * 0.25
+      lean = -fx.power * 0.12
+    } else if (phase === 'casting') {
+      const whip = since < 0.25
+      armX = whip ? 0.85 : 0.45
+      foreX = whip ? 0.5 : 0.2
+      lean = whip ? 0.1 : 0.04
+      lambda = whip ? 22 : 8
+    } else if (phase === 'waiting') {
+      armX = 0.4 + Math.sin(t * 0.8) * 0.03
+      foreX = 0.15
+    } else if (phase === 'bite') {
+      armX = 0.45 + Math.sin(t * 38) * 0.06
+      foreX = 0.15 + Math.sin(t * 31) * 0.05
+      lambda = 14
+    } else if (phase === 'caught') {
+      armX = -0.55 // 낚싯대를 번쩍
+      foreX = -0.35
+      leftZ = 2.3 // 왼손 만세
+      leftX = -0.2
+      lean = -0.08
+      lambda = 9
+    } else if (phase === 'early' || phase === 'missed') {
+      armX = 0.25
+      leftZ = 0.5
+      lean = 0.05
+    }
+    const mx = fx.mouse.x - 0.5
+    const my = fx.mouse.y - 0.5
+
+    s.armX = damp(s.armX, armX, lambda, dt)
+    s.foreX = damp(s.foreX, foreX, lambda, dt)
+    s.armZ = damp(s.armZ, armZ, lambda, dt)
+    s.leftZ = damp(s.leftZ, leftZ, 6, dt)
+    s.leftX = damp(s.leftX, leftX, 6, dt)
+    s.headY = damp(s.headY, mx * 0.6, 4, dt)
+    s.headX = damp(s.headX, -my * 0.3, 4, dt)
+    s.spineX = Math.sin(t * 1.6) * 0.015 // 숨쉬기
+    s.lean = damp(s.lean, lean, 6, dt)
+
+    if (bones.RightArm) {
+      // 부모 → 자식 순서로 (자식 회전축 계산에 부모의 현재 자세가 들어가야 함)
+      poseBone(model, bones.Spine2, s.spineX, 0, 0)
+      poseBone(model, bones.Head, s.headX, s.headY, Math.sin(t * 0.9) * 0.04 - mx * 0.08)
+      poseBone(model, bones.RightArm, s.armX, 0, s.armZ)
+      poseBone(model, bones.RightForeArm, s.foreX, 0, 0)
+      poseBone(model, bones.LeftArm, s.leftX, 0, s.leftZ)
+      poseBone(model, bones.LeftForeArm, 0, 0, s.leftZ > 1 ? 0.5 : 0)
+      pose.current.rotation.x = s.lean
+    } else {
+      // 리깅 없는 정적 모델: 몸 전체 기울기로만 자세 표현
+      let whole = 0
+      if (phase === 'charging') whole = -fx.power * 0.22
+      else if (phase === 'casting') whole = 0.12
+      else if (phase === 'bite') whole = Math.sin(t * 40) * 0.025
+      else if (phase === 'caught') whole = -0.15
+      pose.current.rotation.x = damp(pose.current.rotation.x, whole, 6, dt)
+    }
   })
 
   return (
     <group ref={pose}>
       <primitive object={model} />
-      <object3D ref={tipRef} position={ASSETS.fishermanRodTip} />
+      {!rod && <object3D ref={tipRef} position={ASSETS.fishermanRodTip} />}
     </group>
   )
+}
+
+// 뼈를 "모델 공간" 축(x: 좌우축 = 앞뒤로 젖힘, y: 위, z: 앞) 기준으로 rest 자세에서 회전
+const _qa = new THREE.Quaternion()
+const _qp = new THREE.Quaternion()
+const _qm = new THREE.Quaternion()
+const _e = new THREE.Euler()
+function poseBone(root, bone, x, y, z) {
+  if (!bone) return
+  bone.quaternion.copy(bone.userData.rest)
+  if (!x && !y && !z) return
+  root.getWorldQuaternion(_qm)
+  bone.parent.getWorldQuaternion(_qp)
+  _qp.premultiply(_qm.invert()) // 부모 자세를 모델 공간으로
+  _qa.setFromEuler(_e.set(x, y, z, 'YXZ'))
+  // 모델 공간 회전 → 부모 로컬 공간으로 옮겨서 rest 앞에 곱함
+  _qa.premultiply(_qp.clone().invert()).multiply(_qp)
+  bone.quaternion.premultiply(_qa)
 }
 
 // ─────────────────────────────────────────────────────────────

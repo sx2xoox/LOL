@@ -18,6 +18,8 @@
     font-family: Inter, 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
     font-weight: 400;
     word-break: keep-all;
+    /* 밝은 하늘·윤슬 위에서도 글자가 묻히지 않게 */
+    text-shadow: 0 1px 14px rgba(11, 37, 58, 0.45);
   }
   ::selection {
     background: #ffc857;

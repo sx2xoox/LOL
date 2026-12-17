@@ -1,17 +1,16 @@
 // ─────────────────────────────────────────────────────────────
-//  Sunlit Sea — 햇빛 받아 일렁이는 맑은 바다 셰이더
-//  · 바탕: 코발트(#0B253A) → 청록(#1A5E7A) 그라디언트, 스크롤(챕터)이 깊어질수록 조금씩 어두워짐
-//  · 커스틱: 보로노이 경계로 만든 물밑 빛 그물 (수면에서 굴절된 햇빛)
-//  · 윤슬: 수면 위에서 반짝였다 사라지는 별 모양 하이라이트 (위쪽·커서 주변에 많음)
-//  · 빛줄기: 위에서 비스듬히 내려오는 부드러운 광선
-//  · 커서: 물을 헤치는 잔물결 / 길게 누르면 소용돌이 + 햇살빛 / 찌 착수: 거품 링 + 굴절 파동
+//  Sunlit Sea — 실사풍 바다 셰이더 (레이 vs 수면 평면, 레이마칭 없음)
+//  · 카메라: 수면 위 2.4m 에서 수평선을 바라봄. 챕터가 넘어가면 시선을 아래로 내려 물을 들여다봄
+//  · 수면: 지수-사인 파동 합(심해 분산 관계 ω = √(gk)), 픽셀보다 작은 파장은 꺼서 지글거림 방지
+//  · 셰이딩: 프레넬 반사(하늘·구름) + 물속 산란색 + 파도 마루 서브서피스 + 태양 정반사(윤슬 길)
+//  · 상호작용: 커서 = 수면 잔물결, 길게 누르기 = 소용돌이, 찌 착수 = 수면에 퍼지는 원형 파문·거품
+//    (리플 좌표는 화면 uv 로 들어오고 같은 카메라로 수면에 투영하므로 찌 위치와 정확히 맞물림)
 // ─────────────────────────────────────────────────────────────
 
 export const oceanVertex = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    // 카메라와 무관하게 화면 전체를 덮는 풀스크린 쿼드
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }
 `
@@ -24,24 +23,27 @@ export const oceanFragment = /* glsl */ `
   uniform float uTime;
   uniform vec2  uRes;
   uniform vec2  uMouse;
-  uniform float uEnergy;   // 커서 속도 (0..1)
-  uniform float uDepth;    // 스크롤 진행도 (0..3)
-  uniform float uCharge;   // 힘 모으기 (0..1)
-  uniform vec4  uRipples[MAX_RIPPLES]; // xy = uv, z = 시작 시각, w = 세기
+  uniform float uEnergy;
+  uniform float uDepth;
+  uniform float uCharge;
+  uniform vec4  uRipples[MAX_RIPPLES];
   uniform vec3  uDeep;
   uniform vec3  uSea;
   uniform vec3  uAqua;
   uniform vec3  uCream;
   uniform vec3  uSun;
 
+  const float FL = 1.6;      // 초점 거리 (화면 높이 1 기준)
+  const float CAM_H = 2.4;   // 수면 위 카메라 높이 (m)
+
+  vec3 sunDir;
+
+  vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }
+
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
-  }
-  vec2 hash2(vec2 p) {
-    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-    return fract(sin(p) * 43758.5453);
   }
   float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -49,121 +51,187 @@ export const oceanFragment = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
   }
-
-  // 보로노이 경계(F2 - F1)가 가까울수록 밝은 커스틱 그물
-  float caustic(vec2 p, float t) {
-    vec2 i = floor(p), f = fract(p);
-    float f1 = 8.0, f2 = 8.0;
-    for (int y = -1; y <= 1; y++) {
-      for (int x = -1; x <= 1; x++) {
-        vec2 g = vec2(float(x), float(y));
-        vec2 o = hash2(i + g);
-        o = 0.5 + 0.42 * sin(t + 6.2831 * o);
-        float d = length(g + o - f);
-        if (d < f1) { f2 = f1; f1 = d; }
-        else if (d < f2) { f2 = d; }
-      }
-    }
-    float e = f2 - f1;
-    return exp(-e * 9.0) * 0.6 + (1.0 - smoothstep(0.0, fwidth(e) * 1.5 + 0.03, e)) * 0.5;
+  float fbm(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+    return s;
   }
 
-  // 윤슬: 셀마다 확률적으로 반짝 — 점 + 십자 광채
-  float glints(vec2 p, float t) {
-    vec2 i = floor(p);
-    vec2 f = fract(p) - 0.5;
-    float h = hash(i);
-    f -= (hash2(i) - 0.5) * 0.5;
-    float tw = pow(max(0.0, sin(t * (1.4 + h * 3.5) + h * 60.0)), 10.0);
-    float core = smoothstep(0.13, 0.0, length(f));
-    float star = smoothstep(0.45, 0.0, abs(f.x)) * smoothstep(0.03, 0.0, abs(f.y))
-               + smoothstep(0.45, 0.0, abs(f.y)) * smoothstep(0.03, 0.0, abs(f.x));
-    return step(0.85, h) * tw * (core + star * 0.55);
+  // ── 카메라 ───────────────────────────────────────────────
+  float camPitch() {
+    // 01 수평선 / 02 살짝 아래 / 03 물을 내려다봄 / 04 다시 수평선
+    float d = clamp(uDepth, 0.0, 3.0);
+    float e = d < 1.0 ? mix(0.0, 0.05, d)
+            : d < 2.0 ? mix(0.05, 0.22, d - 1.0)
+            :           mix(0.22, 0.02, d - 2.0);
+    return 0.15 + e;
+  }
+  vec3 camRay(vec2 uv, float aspect, float pitch, float yaw) {
+    vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+    float cp = cos(pitch), sp = sin(pitch);
+    vec3 f = vec3(0.0, -sp, -cp);
+    vec3 u = vec3(0.0, cp, -sp);
+    vec3 rd = normalize(vec3(p.x, 0.0, 0.0) + p.y * u + FL * f);
+    float cy = cos(yaw), sy = sin(yaw);
+    return vec3(cy * rd.x - sy * rd.z, rd.y, sy * rd.x + cy * rd.z);
+  }
+  vec2 planeHit(vec3 ro, vec3 rd) {
+    float t = ro.y / max(-rd.y, 0.004);
+    return ro.xz + rd.xz * t;
+  }
+
+  // ── 하늘 ─────────────────────────────────────────────────
+  vec3 skyColor(vec3 rd, bool withSun) {
+    float y = max(rd.y, 0.0);
+    vec3 zenith  = toLin(vec3(0.07, 0.29, 0.56));
+    vec3 horizon = toLin(mix(vec3(0.52, 0.74, 0.86), uCream, 0.12));
+    vec3 col = mix(horizon, zenith, pow(y, 0.4));
+    float sd = max(dot(rd, sunDir), 0.0);
+    vec3 sunC = toLin(mix(uCream, uSun, 0.35));
+    col += sunC * (pow(sd, 8.0) * 0.12 + pow(sd, 90.0) * 0.5);   // 햇무리
+    #if LAYERS > 1
+      // 수평선 근처의 낮은 뭉게구름
+      vec2 cp = rd.xz / (y + 0.06) * 0.9 + vec2(uTime * 0.012, 0.0);
+      float c = smoothstep(0.5, 0.78, fbm(cp * 0.6));
+      c *= smoothstep(0.0, 0.04, y) * smoothstep(0.5, 0.1, y);
+      vec3 cloudC = mix(toLin(vec3(0.8, 0.86, 0.92)), toLin(uCream) * 1.2, pow(sd, 3.0));
+      col = mix(col, cloudC, c * 0.7);
+    #endif
+    if (withSun) col += sunC * smoothstep(0.99985, 0.99992, sd) * 30.0; // 태양 원반
+    return col;
+  }
+
+  // ── 파도 ─────────────────────────────────────────────────
+  // 지수-사인 파동: 마루는 뾰족, 골은 완만. 반환 x = 높이, yz = 기울기
+  vec3 waves(vec2 pos, float t, float fp) {
+    float h = 0.0;
+    vec2 g = vec2(0.0);
+    float k = 0.28, a = 0.3, asum = 0.0;
+    float ang = 0.35;
+    for (int i = 0; i < WAVES; i++) {
+      float fi = float(i);
+      ang += 2.399963 * (0.35 + 0.15 * fract(fi * 0.618)); // 바람 방향 근처로 모인 방향들
+      vec2 d = vec2(cos(ang), sin(ang));
+      float w = sqrt(9.81 * k);
+      float x = dot(d, pos) * k + t * w + fi * 1.7;
+      float vis = 1.0 - smoothstep(0.12, 0.45, fp * k * 0.159);
+      float e = exp(sin(x) - 1.0);
+      float amp = a * vis;
+      h += amp * e;
+      asum += amp;
+      vec2 gi = amp * e * cos(x) * k * d;
+      g += gi;
+      pos -= gi * 0.9;                       // 큰 파도가 작은 파도를 끌고 감
+      k *= 1.24;
+      a *= 0.79;
+    }
+    return vec3(h / max(asum, 1e-3), g); // 높이는 0..1 로 정규화
   }
 
   void main() {
     float aspect = uRes.x / uRes.y;
     float t = uTime;
-    vec2 p = (vUv - 0.5) * vec2(aspect, 1.0);
-    vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
-    vec2 dm = p - m;
-    float md = length(dm);
-    float mouseField = exp(-md * md * 9.0);
 
-    // 힘 모으기: 커서 아래 소용돌이
-    float swirl = uCharge * exp(-md * md * 10.0) * 2.4;
-    float cs = cos(swirl), sn = sin(swirl);
-    vec2 q = m + mat2(cs, -sn, sn, cs) * dm;
+    // 태양: 화면 오른쪽 위에 낮게 떠서 수면에 윤슬 길을 깖
+    float az = atan(clamp(0.3 * aspect, 0.32, 0.42) / FL); // 제목을 피해 오른쪽
+    float el = 0.05;
+    sunDir = normalize(vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)));
 
-    // 큰 너울 + 커서가 물을 헤치는 잔물결
-    vec2 swell = vec2(vnoise(p * 2.2 + vec2(t * 0.09, 0.0)),
-                      vnoise(p * 2.2 + vec2(5.2, t * 0.08))) - 0.5;
-    q += swell * 0.07;
-    q += normalize(dm + 1e-5) * mouseField * sin(md * 38.0 - t * 5.0) * 0.012 * (0.3 + uEnergy * 1.7);
+    float pitch = camPitch();
+    float yaw = (uMouse.x - 0.5) * 0.035;                 // 커서 패럴랙스
+    vec3 ro = vec3(0.0, CAM_H + sin(t * 0.55) * 0.05, t * -0.35);
+    vec3 rd = camRay(vUv, aspect, pitch, yaw);
 
-    // 찌 착수 리플: 거품 링 + 굴절 파동
-    float foam = 0.0;
-    float ringLight = 0.0;
-    for (int i = 0; i < MAX_RIPPLES; i++) {
-      vec4 r = uRipples[i];
-      float age = t - r.z;
-      if (age < 0.0 || age > 5.0) continue;
-      vec2 rp = (r.xy - 0.5) * vec2(aspect, 1.0);
-      vec2 dv = p - rp;
-      float d = length(dv);
-      float x = d - age * 0.26;
-      float env = exp(-age * 0.95) * r.w;
-      q += normalize(dv + 1e-5) * sin(x * 85.0) * exp(-x * x * 60.0) * env * 0.008;
-      // 방향성 없는 노이즈로 끊어진 거품 (방사형 줄무늬 방지)
-      float ang = atan(dv.y, dv.x);
-      float broken = 0.55 + 0.45 * sin(ang * 13.0 + sin(ang * 5.0 + age * 3.0) * 2.0 + age * 2.0);
-      foam += exp(-x * x * 1100.0) * env * (0.15 + 0.85 * broken) * 0.6;
-      foam += exp(-d * d * 1400.0) * exp(-age * 5.0) * r.w * 0.6; // 중심 물보라
-      ringLight += exp(-x * x * 40.0) * env;
+    vec3 col;
+    if (rd.y >= 0.0) {
+      col = skyColor(rd, true);
+    } else {
+      float dist = ro.y / -rd.y;
+      vec2 pos = ro.xz + rd.xz * dist;
+      // 픽셀 하나가 수면에서 덮는 크기 (스침각일수록 길게 늘어남)
+      float fp = dist / (uRes.y * FL) / sqrt(max(-rd.y, 0.015));
+
+      // 커서 · 소용돌이
+      vec2 mp = planeHit(ro, camRay(uMouse, aspect, pitch, yaw));
+      vec2 dm = pos - mp;
+      float md = length(dm);
+      float swirl = uCharge * exp(-md * md * 0.35) * 2.2;
+      float cs = cos(swirl), sn = sin(swirl);
+      vec2 wpos = mp + mat2(cs, -sn, sn, cs) * dm;
+
+      vec3 w = waves(wpos, t, fp);
+      vec2 grad = w.yz;
+
+      float mf = exp(-md * md * 0.6);
+      grad += normalize(dm + 1e-4) * cos(md * 9.0 - t * 6.0) * mf * (0.012 + uEnergy * 0.06);
+
+      // 찌 착수 파문 + 거품
+      float foam = 0.0;
+      for (int i = 0; i < MAX_RIPPLES; i++) {
+        vec4 r = uRipples[i];
+        float age = t - r.z;
+        if (age < 0.0 || age > 6.0) continue;
+        vec2 rp = planeHit(ro, camRay(r.xy, aspect, pitch, yaw));
+        vec2 dv = pos - rp;
+        float d = length(dv);
+        float x = d - age * 1.1;
+        float env = exp(-age * 0.75) * r.w;
+        float band = exp(-x * x * 2.5);
+        float rk = 7.0;
+        float rvis = 1.0 - smoothstep(0.12, 0.45, fp * rk * 0.159);
+        grad += normalize(dv + 1e-4) * cos(x * rk) * band * env * 0.22 * rvis;
+        float a2 = atan(dv.y, dv.x);
+        float broken = 0.5 + 0.5 * sin(a2 * 11.0 + sin(a2 * 4.0 + age * 2.0) * 2.5 + age * 1.5);
+        float fw = max(0.06, fp * 1.5);
+        foam += exp(-x * x / (fw * fw)) * env * (0.25 + 0.75 * broken) * 0.9;
+        foam += exp(-d * d * 6.0) * exp(-age * 2.5) * r.w;            // 중심 물보라
+      }
+
+      vec3 n = normalize(vec3(-grad.x, 1.0, -grad.y));
+
+      // 프레넬 반사
+      float ndv = clamp(dot(n, -rd), 0.0, 1.0);
+      float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+      vec3 refl = reflect(rd, n);
+      refl.y = abs(refl.y);
+      vec3 skyR = skyColor(refl, false) * 0.85;
+
+      // 물속 산란색: 깊은 코발트 → 햇빛 닿는 청록
+      vec3 deep = toLin(uDeep) * 0.55;
+      vec3 body = toLin(uSea);
+      float lit = clamp(dot(n, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+      vec3 water = mix(deep, body, lit * 0.55);
+      // 파도 마루로 비쳐 보이는 햇빛 (서브서피스)
+      float crest = smoothstep(0.5, 0.85, w.x);
+      vec2 rdh = normalize(rd.xz), sdh = normalize(sunDir.xz);
+      float toward = pow(clamp(dot(rdh, sdh) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+      water += toLin(uAqua) * crest * crest * (0.05 + 0.2 * toward);
+
+      col = mix(water, skyR, F);
+
+      // 태양 정반사 = 윤슬: 날카로운 반짝임 + 넓은 광택
+      float sd = max(dot(refl, sunDir), 0.0);
+      vec3 sunC = toLin(mix(uCream, uSun, 0.3));
+      float glit = pow(sd, 1400.0) * 90.0 + pow(sd, 120.0) * 1.4 + pow(sd, 12.0) * 0.08;
+      col += sunC * glit * (0.4 + 0.6 * F);
+
+      col += toLin(uSun) * uCharge * exp(-md * md * 0.5) * 0.08;   // 힘 모을 때 금빛
+      col = mix(col, toLin(uCream) * 1.05, clamp(foam, 0.0, 0.9)); // 거품
+
+      // 수평선 쪽 대기 안개
+      vec3 haze = skyColor(normalize(vec3(rd.x, 0.002, rd.z)), false) * 0.9;
+      col = mix(col, haze, 1.0 - exp(-dist * 0.0035));
     }
 
-    // 바탕: 아래 코발트 → 위 청록
-    float g = clamp(vUv.y * 0.85 + vUv.x * 0.2, 0.0, 1.0);
-    vec3 col = mix(uDeep, uSea, smoothstep(0.0, 1.05, g));
-    float depth = clamp(uDepth * 0.15, 0.0, 0.45);
-    col = mix(col, uDeep * 0.8, depth);
-    float bright = 1.0 - depth * 1.3;
+    // 톤 매핑 (ACES 근사) → sRGB
+    col *= 0.85;
+    col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+    col = pow(col, vec3(1.0 / 2.2));
 
-    // 위에서 내려오는 빛줄기
-    vec2 sp = p - vec2(0.3 * aspect, 0.95);
-    float ang = atan(sp.x, -sp.y);
-    float rays = vnoise(vec2(ang * 9.0, t * 0.12)) * vnoise(vec2(ang * 23.0 + 3.0, -t * 0.09));
-    rays *= smoothstep(1.7, 0.0, length(sp));
-    col += uAqua * rays * 0.17 * bright;
-
-    // 커스틱 (물밑 빛 그물)
-    float c = caustic(q * 3.0, t * 0.55);
-    #if LAYERS > 1
-      c = c * 0.65 + caustic(q * 5.2 + vec2(4.1, 1.7), t * 0.7 + 1.3) * 0.45;
-    #endif
-    col += mix(uAqua, uCream, 0.35) * c * 0.12 * bright;
-
-    // 윤슬: 화면 위쪽(수면 가까이)과 커서 주변에 많이
-    float band = smoothstep(-0.6, 0.5, p.y) * bright + mouseField * 0.9 + uCharge * mouseField;
-    vec2 gp = q * vec2(1.0, 1.7) * 44.0 + vec2(t * 0.5, sin(q.x * 3.0 + t * 0.5) * 2.0);
-    float gl = glints(gp, t);
-    #if LAYERS > 1
-      gl += glints(gp * 0.55 + 17.0, t * 0.8) * 0.75;
-    #endif
-    col += mix(uCream, uSun, 0.3) * gl * band;
-
-    // 커서 주변 햇살, 힘 모을 때 금빛
-    col += uAqua * mouseField * 0.05;
-    col += uSun * uCharge * exp(-md * md * 12.0) * 0.12;
-
-    // 거품
-    col = mix(col, uCream, clamp(foam, 0.0, 0.85) * 0.75);
-    col += uAqua * ringLight * 0.05;
-
-    // 부드러운 비네트 + 미세 그레인
+    // 글자 가독성용 은은한 비네트 + 그레인
     vec2 vq = (vUv - 0.5) * vec2(aspect * 0.7, 1.0);
-    col *= mix(0.8, 1.0, smoothstep(1.0, 0.25, length(vq)));
-    col += (hash(vUv * uRes + fract(t * 7.0) * 91.0) - 0.5) * 0.012;
+    col *= mix(0.72, 1.0, smoothstep(1.0, 0.25, length(vq)));
+    col += (hash(vUv * uRes + fract(t * 7.0) * 91.0) - 0.5) * 0.01;
 
     gl_FragColor = vec4(col, 1.0);
   }

@@ -7,8 +7,11 @@ export function hexVec3(hex) {
 }
 
 // Tripo 등 외부 GLB 를 크기·중심 정규화. axis: 'y'(키 기준) | 'max'(가장 긴 변 기준)
-export function normalizeModel(source, size = 1.9, axis = 'y') {
+// yaw: 모델이 바라보는 방향을 사이트 기준(정면 +z)으로 돌리는 Y축 회전
+export function normalizeModel(source, size = 1.9, axis = 'y', yaw = 0) {
   const model = source.clone(true)
+  model.rotation.y = yaw
+  model.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(model)
   const dims = box.getSize(new THREE.Vector3())
   const center = box.getCenter(new THREE.Vector3())

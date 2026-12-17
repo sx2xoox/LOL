@@ -33,7 +33,7 @@ export function Species() {
           <SplitChars text="Catch Log." />
         </h2>
         <p data-reveal="fade" className="mt-3 flex items-baseline gap-3 md:mt-4">
-          <span className="-rotate-2 font-hand text-2xl font-bold text-sun">깊이 던질수록 희귀해져요</span>
+          <span className="-rotate-2 font-hand text-2xl font-bold text-sun">깊이 던질수록 희귀해진다</span>
           <span className="text-[13px] text-cream/70">
             <b className="font-semibold text-cream">{discovered.length}</b> / {SPECIES.length} 기록
           </span>

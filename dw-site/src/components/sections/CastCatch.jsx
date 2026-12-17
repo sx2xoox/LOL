@@ -9,14 +9,14 @@ import { SplitChars } from '../dom/SplitChars'
 
 // 상태별 안내 문구
 const STATUS = {
-  idle: ['Press & hold', '바다 아무 곳이나 길게 눌러 힘을 모아요'],
-  charging: ['Power up…', '오래 누를수록 멀리, 희귀한 녀석에게 닿아요'],
+  idle: ['Press & hold', '바다 아무 곳이나 길게 눌러 힘을 모아'],
+  charging: ['Power up…', '오래 누를수록 멀리, 희귀한 녀석에게 닿는다'],
   casting: ['Splash!', '찌가 날아가는 중'],
-  waiting: ['Wait for it…', '찌를 지켜보세요. 아직 누르면 안 돼요'],
+  waiting: ['Wait for it…', '찌를 지켜봐. 아직 누르면 안 돼'],
   bite: ['NOW — CLICK!', '찌가 꿈틀! 지금 클릭!'],
-  caught: ['Got one!', '도감에 기록됐어요'],
-  missed: ['It got away', '놓쳤어요… 다시 던져 볼까요?'],
-  early: ['Too early!', '너무 빨랐어요. 입질을 기다려요'],
+  caught: ['Got one!', '도감에 기록됐다'],
+  missed: ['It got away', '놓쳤다… 다시 던져 볼까?'],
+  early: ['Too early!', '너무 빨랐어. 입질을 기다려'],
 }
 
 // 힘(power)에 따라 등장 가능한 어종 중 가중치 랜덤

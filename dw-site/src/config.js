@@ -18,9 +18,11 @@ const BASE = import.meta.env.BASE_URL
 export const ASSETS = {
   fisherman: `${BASE}fisherman.glb`,
   rareFish: `${BASE}rare_fish.glb`,
-  // fisherman.glb 를 키 1.9 로 맞춘 뒤, 낚싯줄이 시작될 낚싯대 끝 위치 (모델 로컬 좌표).
-  // 내 모델의 낚싯대 끝에 맞게 조정하세요. (x: 캐릭터 오른손 방향이 -x)
-  fishermanRodTip: [-0.75, 1.05, 0.55],
+  // Tripo 로 생성한 모델 (text_to_model, HD v3.1). 사이트 기준: 어부는 정면 +z, 물고기는 머리 +x
+  fishermanYaw: -Math.PI / 2, // 원본은 +x 를 바라봄
+  rareFishYaw: Math.PI / 2, // 원본은 머리가 +z
+  // 키 1.9 로 맞추고 yaw 를 적용한 뒤 낚싯대 끝 위치 (모델 로컬 좌표, 오른손 = -x)
+  fishermanRodTip: [-0.74, 0.75, 0.33],
 }
 
 export const CHAPTERS = [

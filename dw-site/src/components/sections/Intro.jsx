@@ -36,7 +36,7 @@ export function Intro() {
         data-reveal="fade"
         className="mt-16 max-w-[20rem] text-center text-[14px] leading-relaxed text-cream/80 md:absolute md:bottom-28 md:left-10 md:mt-0 md:text-left md:text-[15px]"
       >
-        햇살 부서지는 바다 위로, 오늘은 뭐가 잡힐까요?
+        햇살 부서지는 바다 위로, 오늘은 뭐가 잡힐까?
         <br />
         <span className="text-cream/55">마인크래프트 바다 낚시 서버 {SERVER.tag}</span>
       </p>

@@ -29,9 +29,9 @@ export function Background() {
     [],
   )
 
-  // 모바일은 커스틱·윤슬 레이어를 1겹만 (fragment 비용 약 절반)
+  // 모바일은 파동 수를 줄이고 구름을 끔
   const defines = useMemo(
-    () => ({ MAX_RIPPLES, LAYERS: fx.isMobile ? 1 : 2 }),
+    () => ({ MAX_RIPPLES, LAYERS: fx.isMobile ? 1 : 2, WAVES: fx.isMobile ? 11 : 18 }),
     [],
   )
 

@@ -21,9 +21,9 @@ export function Join() {
       data-chapter="3"
       className="relative flex h-[100svh] flex-col justify-center overflow-hidden px-6 md:px-[8vw]"
     >
-      <div className="max-w-3xl -translate-y-[6svh] md:translate-y-0">
+      <div className="max-w-5xl -translate-y-[6svh] md:-translate-y-[3svh]">
         <p data-reveal="fade" className="label mb-5">04 — Join Server</p>
-        <h2 className="relative font-display text-[clamp(3rem,8.5vw,8rem)] font-black uppercase leading-[0.88]">
+        <h2 className="relative font-display text-[clamp(3rem,7.2vw,6.8rem)] font-black uppercase leading-[0.88]">
           <SplitChars text="Come fish" />
           <br />
           <SplitChars text="with us." />
@@ -32,7 +32,7 @@ export function Join() {
           </span>
         </h2>
         <p data-reveal="fade" className="mt-12 max-w-sm text-[14px] leading-relaxed text-cream/80 md:text-[15px]">
-          주소를 복사해서 멀티플레이 서버에 추가하세요. 첫 낚싯대는 저희가 드려요.
+          주소를 복사해서 멀티플레이 서버에 추가하면 끝. 첫 낚싯대는 우리가 준다.
         </p>
 
         <div data-reveal="fade" className="mt-8">

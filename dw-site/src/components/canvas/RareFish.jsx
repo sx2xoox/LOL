@@ -93,9 +93,35 @@ function currentSpecies() {
 
 function GLBFish() {
   const { scene } = useGLTF(ASSETS.rareFish)
-  const model = useMemo(() => normalizeModel(scene, 1.5, 'max'), [scene])
-  return <primitive object={model} />
+  const wobble = useRef()
+  // 재질을 복제해 어종마다 색을 살짝 물들임 (텍스처 × color)
+  const { model, mats } = useMemo(() => {
+    const model = normalizeModel(scene, 1.5, 'max', ASSETS.rareFishYaw)
+    const mats = []
+    model.traverse((o) => {
+      if (!o.isMesh) return
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone()
+      ;(Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.color && mats.push(m))
+    })
+    return { model, mats }
+  }, [scene])
+
+  useFrame((s, delta) => {
+    const dt = Math.min(delta, 0.1)
+    const t = s.clock.elapsedTime
+    wobble.current.rotation.y = Math.sin(t * 6) * 0.12 // 헤엄치듯 살랑
+    wobble.current.rotation.z = Math.sin(t * 3) * 0.04
+    targetColor.set('#FFFFFF').lerp(tintTmp.set(currentSpecies().tint), 0.4)
+    mats.forEach((m) => m.color.lerp(targetColor, 1 - Math.exp(-5 * dt)))
+  })
+
+  return (
+    <group ref={wobble}>
+      <primitive object={model} />
+    </group>
+  )
 }
+const tintTmp = new THREE.Color()
 
 // ─────────────────────────────────────────────────────────────
 //  Fallback: 동글동글한 피규어 물고기 — 큰 눈, 볼터치, 꼬리 살랑

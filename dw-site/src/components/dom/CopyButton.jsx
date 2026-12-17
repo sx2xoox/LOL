@@ -33,12 +33,12 @@ export function CopyButton({ variant = 'compact' }) {
         aria-label={`서버 주소 ${SERVER.address} 복사`}
         className="group flex flex-col items-start gap-3 text-left md:flex-row md:items-center md:gap-5"
       >
-        <span className="font-display text-[clamp(1.7rem,5vw,3.6rem)] font-black leading-none text-cream transition-colors duration-300 group-hover:text-sun">
+        <span className="whitespace-nowrap font-display text-[clamp(1.6rem,4.2vw,3.2rem)] font-black leading-none text-cream transition-colors duration-300 group-hover:text-sun">
           {SERVER.address}
         </span>
         <span className="flex items-center gap-3">
           <span className="hidden h-0.5 w-8 rounded-full bg-sun transition-all duration-500 ease-pop group-hover:w-14 md:block" />
-          <span className="rounded-full bg-sun px-4 py-2 font-display text-[12px] font-bold uppercase tracking-[0.08em] text-deep transition-transform duration-300 ease-pop group-hover:scale-105">
+          <span className="whitespace-nowrap rounded-full bg-sun px-4 py-2 font-display text-[12px] font-bold uppercase tracking-[0.08em] text-deep transition-transform duration-300 ease-pop group-hover:scale-105">
             {swap('Click to copy')}
           </span>
         </span>

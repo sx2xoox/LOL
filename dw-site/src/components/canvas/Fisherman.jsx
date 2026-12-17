@@ -14,7 +14,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 // 챕터별 자세. x, y 는 화면 절반 폭/높이에 대한 비율, ry 는 몸 방향(라디안)
 const KEYS_DESKTOP = [
   { x: 0.0, y: -0.55, z: 0.0, ry: 0.0, s: 0.92 }, // 01 INTRO — 중앙, 타이틀 뒤
-  { x: -0.2, y: -0.42, z: 0.0, ry: 1.05, s: 0.92 }, // 02 CAST — 오른쪽 수면을 향해 옆모습
+  { x: 0.02, y: -0.45, z: 0.0, ry: 1.05, s: 0.8 }, // 02 CAST — 오른쪽 수면을 향해 옆모습
   { x: -0.55, y: -1.9, z: -1.0, ry: 0.9, s: 0.75 }, // 03 SPECIES — 심연으로 가라앉음 (물고기가 주인공)
   { x: 0.52, y: -0.45, z: 0.0, ry: -0.5, s: 0.9 }, // 04 JOIN — 오른쪽에서 다시 떠오름
 ]
@@ -92,7 +92,7 @@ export function Fisherman() {
 // ─────────────────────────────────────────────────────────────
 function GLBFisherman({ tipRef }) {
   const { scene } = useGLTF(ASSETS.fisherman)
-  const model = useMemo(() => normalizeModel(scene, 1.9, 'y'), [scene])
+  const model = useMemo(() => normalizeModel(scene, 1.9, 'y', ASSETS.fishermanYaw), [scene])
   const pose = useRef()
 
   // 리깅이 없는 정적 모델이어도 자세가 읽히도록 몸 전체를 기울입니다

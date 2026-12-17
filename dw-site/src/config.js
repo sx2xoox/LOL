@@ -16,8 +16,9 @@ export const SERVER = {
 // 3D 에셋 경로 (public/ 폴더 기준). 파일이 없으면 자동으로 임시 도형이 뜹니다.
 const BASE = import.meta.env.BASE_URL
 export const ASSETS = {
-  fisherman: `${BASE}fisherman.glb`,
-  rareFish: `${BASE}rare_fish.glb`,
+  // 다른 곳(CDN 등)에 올린 모델을 쓰려면 빌드할 때 VITE_FISHERMAN_URL / VITE_RARE_FISH_URL 로 덮어쓴다
+  fisherman: import.meta.env.VITE_FISHERMAN_URL || `${BASE}fisherman.glb`,
+  rareFish: import.meta.env.VITE_RARE_FISH_URL || `${BASE}rare_fish.glb`,
   // Tripo 로 생성한 모델 (text_to_model, HD v3.1). 사이트 기준: 어부는 정면 +z, 물고기는 머리 +x
   fishermanYaw: -Math.PI / 2, // 원본은 +x 를 바라봄
   rareFishYaw: Math.PI / 2, // 원본은 머리가 +z

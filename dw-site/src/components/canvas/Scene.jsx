@@ -25,7 +25,7 @@ export default function Scene() {
         stencil: false,
         powerPreference: 'high-performance',
       }}
-      onCreated={({ gl }) => gl.setClearColor('#0D0F12')}
+      onCreated={({ gl }) => gl.setClearColor('#0B253A')}
     >
       {/* FPS 가 떨어지면 해상도를 낮추고, 회복되면 다시 올림 */}
       <PerformanceMonitor
@@ -59,24 +59,24 @@ function ProgressBridge() {
   return null
 }
 
-// 스튜디오 림라이트 HDRI 를 Lightformer 로 직접 구성 (외부 .hdr 다운로드 없음 → 오프라인·모바일 안전)
-// 실제 HDRI 를 쓰고 싶다면 <Environment files="/studio.hdr" /> 로 바꾸세요.
+// 따뜻하고 화사한 한낮 햇살 조명. HDRI 를 Lightformer 로 직접 구성 (외부 .hdr 다운로드 없음 → 오프라인·모바일 안전)
+// 실제 HDRI 를 쓰고 싶다면 <Environment files="/sunny.hdr" /> 로 바꾸세요.
 function StudioLight() {
   return (
     <>
       <Environment resolution={fx.isMobile ? 128 : 256} frames={1}>
-        {/* 위-앞 소프트박스 (키) */}
-        <Lightformer form="rect" intensity={1.6} color="#F4EFE6" position={[0, 4, 5]} scale={[8, 3, 1]} />
-        {/* 좌후방 샴페인 골드 림 */}
-        <Lightformer form="rect" intensity={7} color="#C8B288" position={[-6, 1.5, -4]} scale={[2, 9, 1]} />
-        {/* 우후방 차가운 아이보리 림 */}
-        <Lightformer form="rect" intensity={5} color="#e8eef5" position={[6, 1, -4]} scale={[2, 9, 1]} />
-        {/* 바닥 반사 (수면) */}
-        <Lightformer form="circle" intensity={0.6} color="#8fa3b8" position={[0, -5, 2]} scale={4} />
+        {/* 오른쪽 위 햇살 (키) */}
+        <Lightformer form="rect" intensity={4.5} color="#FFE3B8" position={[4, 5, 4]} scale={[6, 6, 1]} />
+        {/* 왼쪽 하늘빛 필 */}
+        <Lightformer form="rect" intensity={1.8} color="#C9F0FF" position={[-5, 3, 3]} scale={[6, 4, 1]} />
+        {/* 아래 바다에서 올라오는 청록 반사광 */}
+        <Lightformer form="rect" intensity={1.4} color="#6FE3DA" position={[0, -5, 2]} scale={[8, 4, 1]} />
+        {/* 뒤쪽 부드러운 크림 림 */}
+        <Lightformer form="ring" intensity={2.2} color="#FFF7EA" position={[-3, 2, -5]} scale={3} />
       </Environment>
-      <directionalLight position={[-4, 3, -5]} intensity={2.4} color="#C8B288" />
-      <directionalLight position={[5, 2, -4]} intensity={1.4} color="#dfe7f0" />
-      <directionalLight position={[2, 4, 6]} intensity={0.35} color="#F4EFE6" />
+      <hemisphereLight args={['#D8F3FF', '#1A5E7A', 0.9]} />
+      <directionalLight position={[4, 6, 5]} intensity={2.6} color="#FFE2B5" />
+      <directionalLight position={[-4, 2, -3]} intensity={0.9} color="#BFEFFF" />
     </>
   )
 }

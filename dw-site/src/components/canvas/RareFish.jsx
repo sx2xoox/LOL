@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { ASSETS, SPECIES } from '../../config'
 import { fx } from '../../lib/fx'
@@ -41,13 +41,13 @@ export function RareFish() {
     if (st.catchW > 0.001 && st.catchW >= showW) {
       // 찌 위치에서 솟구쳐 화면 중앙 앞쪽으로 — 빠르게 돌다 천천히 멈춤
       const k = easeOut(clamp((fx.now - fx.catchStart) / 1.2))
-      tmp.set(fx.isMobile ? 0 : 0.16 * hw, (fx.isMobile ? 0.36 : 0.16) * hh, 0.6)
+      tmp.set(fx.isMobile ? 0 : 0.04 * hw, (fx.isMobile ? 0.36 : 0.3) * hh, 0.6)
       g.position.lerpVectors(rig.landing, tmp, k)
       g.position.y += Math.sin(Math.PI * k) * 0.5
       scale = base * 0.85 * (0.25 + 0.75 * k) * st.catchW
       st.spinVel = 0.6 + (1 - k) * 14
     } else {
-      tmp.set(fx.isMobile ? 0 : 0.26 * hw, (fx.isMobile ? 0.42 : 0.24) * hh, 0)
+      tmp.set(fx.isMobile ? 0 : 0.26 * hw, (fx.isMobile ? 0.42 : 0.32) * hh, 0)
       g.position.x = damp(g.position.x, tmp.x, 6, dt)
       g.position.y = damp(g.position.y, tmp.y + Math.sin(s.clock.elapsedTime * 0.8) * 0.05, 6, dt)
       g.position.z = damp(g.position.z, 0, 6, dt)
@@ -98,82 +98,78 @@ function GLBFish() {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Fallback: 복셀 비단잉어 — 무지개빛(iridescence) 클리어코트 재질
+//  Fallback: 동글동글한 피규어 물고기 — 큰 눈, 볼터치, 꼬리 살랑
 // ─────────────────────────────────────────────────────────────
+const lighter = new THREE.Color()
+
 function VoxelFish() {
   const tail = useRef()
   const body = useRef()
 
-  const mats = useMemo(() => {
+  const { geo, mats } = useMemo(() => {
+    const seg = fx.isMobile ? 24 : 40
+    const geo = {
+      sphere: new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)),
+      fin: new THREE.ConeGeometry(1, 1, seg),
+      smile: new THREE.TorusGeometry(1, 0.3, 8, 16, Math.PI),
+    }
     const skin = new THREE.MeshPhysicalMaterial({
       color: SPECIES[0].tint,
-      metalness: 0.2,
-      roughness: 0.32,
+      roughness: 0.28,
       clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      sheen: 0.5,
-      sheenColor: new THREE.Color('#F4EFE6'),
-      iridescence: 0.45,
-      iridescenceIOR: 1.35,
-      iridescenceThicknessRange: [120, 520],
+      clearcoatRoughness: 0.1,
+      sheen: 0.6,
+      sheenColor: new THREE.Color('#FFFFFF'),
+      iridescence: 0.35,
+      iridescenceIOR: 1.3,
     })
     const fin = skin.clone()
     fin.transparent = true
-    fin.opacity = 0.78
-    fin.side = THREE.DoubleSide
-    const eye = new THREE.MeshPhysicalMaterial({ color: '#0D0F12', roughness: 0.1, clearcoat: 1 })
-    const gold = new THREE.MeshPhysicalMaterial({ color: '#C8B288', metalness: 0.9, roughness: 0.25 })
-    return { skin, fin, eye, gold }
+    fin.opacity = 0.85
+    const belly = new THREE.MeshPhysicalMaterial({ color: '#FFF7EA', roughness: 0.4, clearcoat: 0.6 })
+    const eye = new THREE.MeshPhysicalMaterial({ color: '#15202B', roughness: 0.1, clearcoat: 1 })
+    const white = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', roughness: 0.2, emissive: '#FFFFFF', emissiveIntensity: 0.6 })
+    const blush = new THREE.MeshPhysicalMaterial({ color: '#FF9AA2', roughness: 0.6, transparent: true, opacity: 0.8 })
+    return { geo, mats: { skin, fin, belly, eye, white, blush } }
   }, [])
 
   useFrame((s, delta) => {
     const dt = Math.min(delta, 0.1)
     const t = s.clock.elapsedTime
-    tail.current.rotation.y = Math.sin(t * 6) * 0.4
-    body.current.rotation.y = Math.sin(t * 6 - 1) * 0.06
+    tail.current.rotation.y = Math.sin(t * 7) * 0.45
+    body.current.rotation.y = Math.sin(t * 7 - 1) * 0.06
     targetColor.set(currentSpecies().tint)
     mats.skin.color.lerp(targetColor, 1 - Math.exp(-5 * dt))
-    mats.fin.color.copy(mats.skin.color)
+    lighter.copy(mats.skin.color).lerp(targetColor.set('#FFFFFF'), 0.25)
+    mats.fin.color.copy(lighter)
   })
 
-
-  // px 단위로 조립 (머리 = +x), 길이 약 1.5
+  // 머리 = +x, 길이 약 1.5
   return (
-    <group scale={0.075}>
+    <group scale={0.95}>
       <group ref={body}>
-        <V size={[1.6, 3, 2.6]} pos={[9.3, -0.3, 0]} mat={mats.skin} />
-        <V size={[4, 5, 3.6]} pos={[6.6, 0.2, 0]} mat={mats.skin} />
-        <V size={[5, 6.6, 4.3]} pos={[2.4, 0, 0]} mat={mats.skin} />
-        <V size={[4, 5.4, 3.8]} pos={[-2.1, 0, 0]} mat={mats.skin} />
-        <V size={[3, 4, 3]} pos={[-5.5, 0, 0]} mat={mats.skin} />
-        <V size={[2, 2.6, 2]} pos={[-7.9, 0, 0]} mat={mats.skin} />
+        <mesh geometry={geo.sphere} material={mats.skin} scale={[0.62, 0.42, 0.3]} />
+        <mesh geometry={geo.sphere} material={mats.belly} position={[0.04, -0.13, 0]} scale={[0.5, 0.27, 0.27]} />
         {/* 눈 */}
-        <V size={[1.1, 1.1, 0.3]} pos={[7.4, 1, 1.85]} mat={mats.eye} />
-        <V size={[1.1, 1.1, 0.3]} pos={[7.4, 1, -1.85]} mat={mats.eye} />
-        <V size={[0.5, 0.5, 4.0]} pos={[5.1, 1.6, 0]} mat={mats.gold} />
-        {/* 지느러미 */}
-        <V size={[5.2, 2.4, 0.5]} pos={[1.2, 4.3, 0]} rot={[0, 0, -0.12]} mat={mats.fin} />
-        <V size={[2.6, 0.5, 2.2]} pos={[4.2, -2.4, 2.4]} rot={[0.5, 0, 0.3]} mat={mats.fin} />
-        <V size={[2.6, 0.5, 2.2]} pos={[4.2, -2.4, -2.4]} rot={[-0.5, 0, 0.3]} mat={mats.fin} />
-        <V size={[2.4, 1.6, 0.5]} pos={[-2.5, -3.3, 0]} rot={[0, 0, 0.2]} mat={mats.fin} />
-        <group ref={tail} position={[-8.8, 0, 0]}>
-          <V size={[1, 5.4, 0.5]} pos={[-0.9, 2.1, 0]} rot={[0, 0, -0.55]} mat={mats.fin} />
-          <V size={[1, 5.4, 0.5]} pos={[-0.9, -2.1, 0]} rot={[0, 0, 0.55]} mat={mats.fin} />
+        {[1, -1].map((z) => (
+          <group key={z}>
+            <mesh geometry={geo.sphere} material={mats.white} position={[0.36, 0.08, 0.2 * z]} scale={[0.1, 0.11, 0.06]} />
+            <mesh geometry={geo.sphere} material={mats.eye} position={[0.39, 0.07, 0.235 * z]} scale={[0.06, 0.075, 0.04]} />
+            <mesh geometry={geo.sphere} material={mats.white} position={[0.405, 0.1, 0.262 * z]} scale={0.016} />
+            <mesh geometry={geo.sphere} material={mats.blush} position={[0.3, -0.07, 0.235 * z]} scale={[0.06, 0.03, 0.02]} />
+          </group>
+        ))}
+        {/* 입 */}
+        <mesh geometry={geo.smile} material={mats.eye} position={[0.6, -0.04, 0]} rotation={[0, Math.PI / 2, Math.PI]} scale={0.035} />
+        {/* 등지느러미 · 가슴지느러미 */}
+        <mesh geometry={geo.fin} material={mats.fin} position={[-0.05, 0.42, 0]} rotation={[0, 0, 0.35]} scale={[0.2, 0.22, 0.04]} />
+        <mesh geometry={geo.fin} material={mats.fin} position={[0.12, -0.2, 0.26]} rotation={[0.9, 0, 2.2]} scale={[0.09, 0.14, 0.03]} />
+        <mesh geometry={geo.fin} material={mats.fin} position={[0.12, -0.2, -0.26]} rotation={[-0.9, 0, 2.2]} scale={[0.09, 0.14, 0.03]} />
+        {/* 꼬리 */}
+        <group ref={tail} position={[-0.56, 0, 0]}>
+          <mesh geometry={geo.fin} material={mats.fin} position={[-0.17, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.26, 0.3, 0.05]} />
         </group>
       </group>
     </group>
-  )
-}
-
-function V({ size, pos, rot, mat }) {
-  return (
-    <RoundedBox
-      args={size}
-      radius={Math.min(0.35, Math.min(...size) * 0.25)}
-      smoothness={2}
-      position={pos}
-      rotation={rot}
-      material={mat}
-    />
   )
 }

@@ -1,6 +1,8 @@
-# [DW] L'Abysse — 마인크래프트 낚시 서버 홍보 사이트
+# [DW] Fishing Club — 마인크래프트 바다 낚시 서버 홍보 사이트
 
-딥디크 라벨 같은 이탤릭 세리프 타이포 + 심해 수심 등고선 WebGL 셰이더 + 3D 어부 캐릭터 + 낚시 미니 체험.
+시원하고 감성적인 한낮의 바다: 햇빛에 반짝이는 윤슬·커스틱·거품 파동 WebGL 셰이더 + 볼드 산세리프(Archivo)와 손글씨 포인트(Caveat / 나눔펜) + 따뜻한 햇살 조명을 받는 3D 피규어 어부 + 낚시 미니 체험.
+
+팔레트: 코발트 `#0B253A` → 청록 `#1A5E7A`, 윤슬 `#6FE3DA`, 크림 `#FFF7EA`, 햇살 `#FFC857` (`tailwind.config.js`).
 
 ```bash
 cd dw-site
@@ -13,14 +15,14 @@ npm run build && npm run preview
 
 ```
 dw-site/
-├─ index.html                     폰트(Cormorant Garamond Italic / Inter) 로드
+├─ index.html                     폰트(Archivo / Caveat / Inter / Noto Sans KR / Nanum Pen Script) 로드
 ├─ public/
-│  ├─ fisherman.glb               ← 직접 넣기 (없으면 복셀 어부 Fallback)
-│  └─ rare_fish.glb               ← 직접 넣기 (없으면 복셀 잉어 Fallback)
+│  ├─ fisherman.glb               ← 직접 넣기 (없으면 노란 비옷 피규어 Fallback)
+│  └─ rare_fish.glb               ← 직접 넣기 (없으면 동글동글 물고기 Fallback)
 └─ src/
    ├─ config.js                   서버명·주소·챕터·어종 도감·낚시 타이밍 ← 여기만 고치면 됨
    ├─ App.jsx                     레이어 구성 (고정 캔버스 + 4개 챕터 + UI)
-   ├─ shaders/contour.js          수심 등고선 GLSL (fbm 높이장 · 커서 워프 · 동심원 리플)
+   ├─ shaders/ocean.js            바다 GLSL (윤슬 · 커스틱 · 빛줄기 · 커서 잔물결 · 거품 리플)
    ├─ lib/
    │  ├─ fx.js                    매 프레임 공유 값 (마우스·스크롤·리플 버퍼) — React 리렌더 없음
    │  ├─ store.js                 zustand (챕터·낚시 상태·도감 기록)
@@ -40,9 +42,9 @@ dw-site/
 `idle → charging(길게 누름) → casting(찌 비행) → waiting(작은 파문) → bite(흔들림) → caught | missed`
 
 - 누른 시간 = 힘(0~100%). 힘이 셀수록 `minPower` 가 높은 희귀 어종이 풀에 들어옵니다 (`config.js` 의 `SPECIES`).
-- 착수 지점의 화면 좌표가 셰이더 리플 버퍼로 들어가 등고선에 동심원이 퍼집니다. 찌는 매 프레임 같은 좌표로 재투영되어 리플 중심에 붙어 있습니다.
+- 착수 지점의 화면 좌표가 셰이더 리플 버퍼로 들어가 거품 링과 굴절 파동이 퍼집니다. 찌는 매 프레임 같은 좌표로 재투영되어 리플 중심에 붙어 있습니다.
 - 대기 중 너무 일찍 누르면 `Trop tôt`, 입질 후 1.3초 안에 못 누르면 놓칩니다.
-- 낚은 어종은 03 도감에 기록(골드 점)됩니다.
+- 낚은 어종은 03 도감에 기록(노란 점)됩니다.
 
 ## 내 GLB 넣기
 
@@ -54,9 +56,9 @@ dw-site/
 ## 성능 메모
 
 - 캔버스 1개(배경 셰이더 + 3D)만 사용, `pointer-events: none`. 마우스·스크롤 값은 ref/뮤터블 객체로 전달해 React 리렌더 없음.
-- 모바일: DPR 최대 1.5, 안티에일리어싱 끔, fbm 옥타브 4 → 2, RoundedBox 분할 축소.
+- 모바일: DPR 최대 1.5, 안티에일리어싱 끔, 커스틱·윤슬 레이어 2겹 → 1겹, 구·원기둥 분할 축소.
 - `PerformanceMonitor` 가 FPS 하락 시 DPR 을 단계적으로 낮춤.
-- HDRI 는 `Lightformer` 로 직접 구성 (외부 .hdr 다운로드 없음).
+- 햇살 HDRI 는 `Lightformer` 로 직접 구성 (외부 .hdr 다운로드 없음).
 - three/r3f 번들은 지연 로드 → 첫 화면(타이포·로더)은 react + gsap/lenis 만으로 뜸.
 - `prefers-reduced-motion` 존중.
 

@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { RoundedBox, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { ASSETS } from '../../config'
 import { fx } from '../../lib/fx'
@@ -116,16 +116,19 @@ function GLBFisherman({ tipRef }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Fallback: "도자기 오브제" 복셀 어부
-//  마인크래프트 비율(1px = 1/16 블록)은 지키되, 피부색 대신 유약 바른 아이보리 도자기 +
-//  무광 비스크 + 잉크 블랙 + 샴페인 골드로만 칠해 향수 매장의 조각상처럼 보이게 합니다.
+//  Fallback: 아기자기한 비닐 피규어 어부 (2등신)
+//  노란 비옷 + 버킷햇, 큰 머리·반짝이는 눈·볼터치. 매끈한 클리어코트라 햇살을 받으면 장난감처럼 빛납니다.
 // ─────────────────────────────────────────────────────────────
 const PALETTE = {
-  glaze: { color: '#EEE8DC', roughness: 0.22, clearcoat: 1 }, // 유약 도자기 (얼굴·손·몸)
-  bisque: { color: '#D9D0BF', roughness: 0.78, sheen: 0.6 }, // 무광 비스크 (비옷·수염)
-  ink: { color: '#15181D', roughness: 0.32, clearcoat: 0.8 }, // 장화·바지·낚싯대
-  inkMatte: { color: '#1E2228', roughness: 0.7, sheen: 0.4 },
-  gold: { color: '#C8B288', roughness: 0.22, metalness: 1 },
+  skin: { color: '#FFDCC4', roughness: 0.5, sheen: 0.4, clearcoat: 0.3 },
+  coat: { color: '#FFC93C', roughness: 0.3, clearcoat: 1 }, // 노란 비옷
+  navy: { color: '#1F4E79', roughness: 0.35, clearcoat: 0.8 },
+  cream: { color: '#FFF7EA', roughness: 0.45 },
+  eye: { color: '#15202B', roughness: 0.1, clearcoat: 1 },
+  white: { color: '#FFFFFF', roughness: 0.2, emissive: '#FFFFFF', emissiveIntensity: 0.6 },
+  blush: { color: '#FF9AA2', roughness: 0.6, transparent: true, opacity: 0.75 },
+  cork: { color: '#C99A6B', roughness: 0.8 },
+  sun: { color: '#FFC857', roughness: 0.35, metalness: 0.2 },
 }
 
 function useMaterials() {
@@ -137,31 +140,43 @@ function useMaterials() {
         roughness: p.roughness,
         metalness: p.metalness ?? 0,
         clearcoat: p.clearcoat ?? 0,
-        clearcoatRoughness: 0.18,
+        clearcoatRoughness: 0.15,
         sheen: p.sheen ?? 0,
-        sheenRoughness: 0.5,
-        sheenColor: new THREE.Color('#F4EFE6'),
+        sheenColor: new THREE.Color('#FFE8D6'),
+        emissive: p.emissive ?? '#000000',
+        emissiveIntensity: p.emissiveIntensity ?? 0,
+        transparent: p.transparent ?? false,
+        opacity: p.opacity ?? 1,
       })
     }
     return out
   }, [])
 }
 
-function Vox({ size, pos, mat, rot }) {
-  return (
-    <RoundedBox
-      args={size}
-      radius={Math.min(0.45, Math.min(...size) * 0.22)}
-      smoothness={fx.isMobile ? 2 : 3}
-      position={pos}
-      rotation={rot}
-      material={mat}
-    />
-  )
+// 공용 지오메트리 (세그먼트는 모바일에서 낮춤)
+function useGeometries() {
+  return useMemo(() => {
+    const seg = fx.isMobile ? 24 : 40
+    // 아래로 퍼지는 종 모양 비옷 (Lathe)
+    const coatProfile = [
+      [0, -0.62], [0.34, -0.62], [0.37, -0.59], [0.36, -0.5], [0.32, -0.36],
+      [0.28, -0.2], [0.25, -0.08], [0.2, -0.01], [0, 0.02],
+    ].map(([x, y]) => new THREE.Vector2(x, y))
+    return {
+      sphere: new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)),
+      coat: new THREE.LatheGeometry(coatProfile, seg),
+      capsule: new THREE.CapsuleGeometry(1, 1, 8, Math.round(seg / 2)),
+      cyl: new THREE.CylinderGeometry(1, 1, 1, seg),
+      cone: new THREE.CylinderGeometry(0.81, 1, 1, seg), // 모자 몸통 (위가 좁음)
+      smile: new THREE.TorusGeometry(1, 0.28, 8, 20, Math.PI),
+      collar: new THREE.TorusGeometry(1, 0.3, 10, seg),
+    }
+  }, [])
 }
 
 function VoxelFisherman({ tipRef }) {
   const m = useMaterials()
+  const g = useGeometries()
   const head = useRef()
   const armR = useRef()
   const armL = useRef()
@@ -193,95 +208,83 @@ function VoxelFisherman({ tipRef }) {
     const lambda = phase === 'casting' ? 18 : 7
     armR.current.rotation.x = damp(armR.current.rotation.x, arm, lambda, dt)
     rod.current.rotation.x = damp(rod.current.rotation.x, rodX, lambda, dt)
-    armL.current.rotation.x = damp(armL.current.rotation.x, -0.2 + Math.sin(t * 1.3) * 0.05, 4, dt)
+    // 왼팔: 평소엔 살랑, 낚으면 만세
+    const left = phase === 'caught' ? -2.6 : -0.2 + Math.sin(t * 1.3) * 0.08
+    armL.current.rotation.x = damp(armL.current.rotation.x, left, 5, dt)
 
-    // 고개는 몸보다 조금 더 커서를 따라감
+    // 큰 머리가 커서를 따라 갸웃
     const mx = fx.mouse.x - 0.5
     const my = fx.mouse.y - 0.5
     head.current.rotation.y = damp(head.current.rotation.y, mx * 0.7, 4, dt)
-    head.current.rotation.x = damp(head.current.rotation.x, -my * 0.45, 4, dt)
+    head.current.rotation.x = damp(head.current.rotation.x, -my * 0.4, 4, dt)
+    head.current.rotation.z = damp(head.current.rotation.z, Math.sin(t * 0.9) * 0.05 - mx * 0.1, 3, dt)
   })
 
-  // px 단위로 조립 → 1/16 × 0.95 스케일 (키 ≈ 1.9), 원점은 몸 중심
+  // 좌표 단위 = 월드 단위 (키 ≈ 1.9, 원점은 몸 중심)
   return (
-    <group scale={0.0594}>
-      <group position={[0, -16, 0]}>
-        {/* 다리 + 장화 (골드 밑창 라인) */}
-        <Vox size={[4, 10, 4]} pos={[-2, 7.5, 0]} mat={m.inkMatte} />
-        <Vox size={[4, 10, 4]} pos={[2, 7.5, 0]} mat={m.inkMatte} />
-        <Vox size={[4.4, 4.2, 4.6]} pos={[-2, 2.1, 0.15]} mat={m.ink} />
-        <Vox size={[4.4, 4.2, 4.6]} pos={[2, 2.1, 0.15]} mat={m.ink} />
-        <Vox size={[4.5, 0.4, 4.7]} pos={[-2, 4.3, 0.15]} mat={m.gold} />
-        <Vox size={[4.5, 0.4, 4.7]} pos={[2, 4.3, 0.15]} mat={m.gold} />
+    <group>
+      {/* 장화 + 다리 */}
+      {[-0.14, 0.14].map((x) => (
+        <group key={x}>
+          <mesh geometry={g.capsule} material={m.navy} position={[x, -0.86, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.1, 0.07, 0.1]} />
+          <mesh geometry={g.cyl} material={m.navy} position={[x, -0.72, 0]} scale={[0.08, 0.2, 0.08]} />
+        </group>
+      ))}
 
-        {/* 몸통: 도자기 몸 + 비스크 비옷 레이어 */}
-        <Vox size={[8, 12, 4]} pos={[0, 18, 0]} mat={m.glaze} />
-        <Vox size={[8.8, 11, 4.8]} pos={[0, 17.6, 0]} mat={m.bisque} />
-        {/* 비옷 앞여밈 + 금단추 */}
-        <Vox size={[0.5, 10.5, 0.3]} pos={[0, 17.6, 2.5]} mat={m.ink} />
-        {[20.5, 17.5, 14.5].map((y) => (
-          <Vox key={y} size={[0.9, 0.9, 0.5]} pos={[0.9, y, 2.6]} mat={m.gold} />
+      {/* 비옷 몸통 + 깃 + 단추 */}
+      <mesh geometry={g.coat} material={m.coat} />
+      <mesh geometry={g.collar} material={m.cream} position={[0, 0.0, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.16} />
+      <mesh geometry={g.sphere} material={m.navy} position={[0, -0.22, 0.285]} scale={0.03} />
+      <mesh geometry={g.sphere} material={m.navy} position={[0, -0.38, 0.33]} scale={0.03} />
+      {/* 주머니 */}
+      <mesh geometry={g.sphere} material={m.coat} position={[0.17, -0.45, 0.29]} scale={[0.09, 0.07, 0.04]} />
+
+      {/* 머리 (커서를 따라 움직임) */}
+      <group ref={head} position={[0, 0.36, 0]}>
+        <mesh geometry={g.sphere} material={m.skin} scale={[0.4, 0.38, 0.38]} />
+        {/* 눈 + 반짝 하이라이트 */}
+        {[-0.13, 0.13].map((x) => (
+          <group key={x}>
+            <mesh geometry={g.sphere} material={m.eye} position={[x, 0.0, 0.345]} scale={[0.045, 0.058, 0.03]} />
+            <mesh geometry={g.sphere} material={m.white} position={[x + 0.016, 0.022, 0.372]} scale={0.014} />
+          </group>
         ))}
-        {/* 세운 깃 */}
-        <Vox size={[9.4, 2.6, 5.4]} pos={[0, 23.4, -0.1]} mat={m.bisque} />
-        {/* 등에 멘 어망 바구니 + 골드 스트랩 */}
-        <Vox size={[5.5, 5.5, 2.6]} pos={[0, 17.5, -3.7]} mat={m.ink} />
-        <Vox size={[5.7, 0.5, 2.8]} pos={[0, 19.2, -3.7]} mat={m.gold} />
-        <Vox size={[0.6, 9, 0.4]} pos={[-2.6, 20, 2.55]} rot={[0, 0, -0.5]} mat={m.gold} />
+        {/* 볼터치 */}
+        <mesh geometry={g.sphere} material={m.blush} position={[-0.23, -0.08, 0.29]} scale={[0.065, 0.035, 0.02]} rotation={[0, -0.6, 0]} />
+        <mesh geometry={g.sphere} material={m.blush} position={[0.23, -0.08, 0.29]} scale={[0.065, 0.035, 0.02]} rotation={[0, 0.6, 0]} />
+        {/* 웃는 입 */}
+        <mesh geometry={g.smile} material={m.eye} position={[0, -0.075, 0.37]} rotation={[0.15, 0, Math.PI]} scale={0.035} />
 
-        {/* 머리 */}
-        <group ref={head} position={[0, 24, 0]}>
-          <Vox size={[8, 8, 8]} pos={[0, 4, 0]} mat={m.glaze} />
-          {/* 눈: 가늘게 새긴 잉크 슬릿 */}
-          <Vox size={[1.8, 0.6, 0.3]} pos={[-1.9, 4.8, 4.05]} mat={m.ink} />
-          <Vox size={[1.8, 0.6, 0.3]} pos={[1.9, 4.8, 4.05]} mat={m.ink} />
-          {/* 코 */}
-          <Vox size={[1.3, 1.8, 1.1]} pos={[0, 3.9, 4.4]} mat={m.glaze} />
-          {/* 수염 + 콧수염 (비스크) */}
-          <Vox size={[8.3, 3, 1.4]} pos={[0, 1.3, 3.6]} mat={m.bisque} />
-          <Vox size={[4.6, 1, 1.2]} pos={[0, 2.9, 4.45]} mat={m.bisque} />
-          <Vox size={[1.2, 3.5, 7]} pos={[-3.75, 2.6, 0.4]} mat={m.bisque} />
-          <Vox size={[1.2, 3.5, 7]} pos={[3.75, 2.6, 0.4]} mat={m.bisque} />
-
-          {/* 사우웨스터 모자: 뒤가 긴 챙 + 골드 밴드 */}
-          <group rotation={[-0.08, 0, 0]}>
-            <Vox size={[11, 0.7, 12]} pos={[0, 8.3, -0.6]} mat={m.ink} />
-            <Vox size={[8.8, 3.2, 8.8]} pos={[0, 10.2, 0]} mat={m.ink} />
-            <Vox size={[9, 0.6, 9]} pos={[0, 9.1, 0]} mat={m.gold} />
-            <Vox size={[6.5, 1, 6.5]} pos={[0, 12, 0]} mat={m.ink} />
-          </group>
+        {/* 버킷햇 */}
+        <group position={[0, 0.27, 0]} rotation={[-0.1, 0, 0.06]}>
+          <mesh geometry={g.cyl} material={m.coat} scale={[0.5, 0.035, 0.5]} />
+          <mesh geometry={g.cone} material={m.coat} position={[0, 0.12, 0]} scale={[0.36, 0.22, 0.36]} />
+          <mesh geometry={g.cyl} material={m.navy} position={[0, 0.05, 0]} scale={[0.365, 0.055, 0.365]} />
+          <mesh geometry={g.sphere} material={m.coat} position={[0, 0.23, 0]} scale={[0.29, 0.06, 0.29]} />
         </group>
+      </group>
 
-        {/* 오른팔 + 낚싯대 (캐릭터 기준 오른쪽 = -x) */}
-        <group ref={armR} position={[-6, 23, 0]} rotation={[-0.9, 0, 0.08]}>
-          <Vox size={[4.6, 10, 4.6]} pos={[0, -4.3, 0]} mat={m.bisque} />
-          <Vox size={[4.8, 0.5, 4.8]} pos={[0, -9.2, 0]} mat={m.gold} />
-          <Vox size={[3.8, 2.8, 3.8]} pos={[0, -11, 0]} mat={m.glaze} />
-          <group ref={rod} position={[0, -11.5, 0.4]} rotation={[1.35, 0, 0.35]}>
-            <mesh position={[0, 1, 0]} material={m.ink}>
-              <cylinderGeometry args={[0.6, 0.6, 7, 12]} />
-            </mesh>
-            <mesh position={[1.1, 2.4, 0]} rotation={[0, 0, Math.PI / 2]} material={m.gold}>
-              <cylinderGeometry args={[1.1, 1.1, 1, 20]} />
-            </mesh>
-            <mesh position={[0, 21, 0]} material={m.ink}>
-              <cylinderGeometry args={[0.12, 0.4, 34, 8]} />
-            </mesh>
-            {[12, 19, 25, 31].map((y) => (
-              <mesh key={y} position={[0, y, 0]} material={m.gold}>
-                <cylinderGeometry args={[0.42 - y * 0.008, 0.42 - y * 0.008, 0.6, 10]} />
-              </mesh>
-            ))}
-            <object3D ref={tipRef} position={[0, 38, 0]} />
-          </group>
+      {/* 오른팔 + 낚싯대 (캐릭터 기준 오른쪽 = -x) */}
+      <group ref={armR} position={[-0.25, -0.1, 0]} rotation={[-0.9, 0, 0.1]}>
+        <mesh geometry={g.capsule} material={m.coat} position={[0, -0.12, 0]} scale={[0.075, 0.09, 0.075]} />
+        <mesh geometry={g.sphere} material={m.skin} position={[0, -0.26, 0]} scale={0.08} />
+        <group ref={rod} position={[0, -0.27, 0.03]} rotation={[1.35, 0, 0.35]}>
+          <mesh geometry={g.cyl} material={m.cork} position={[0, 0.04, 0]} scale={[0.03, 0.28, 0.03]} />
+          <mesh geometry={g.cyl} material={m.cream} position={[0.06, 0.1, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.055, 0.04, 0.055]} />
+          <mesh position={[0, 0.8, 0]} material={m.navy}>
+            <cylinderGeometry args={[0.007, 0.02, 1.25, 8]} />
+          </mesh>
+          {[0.45, 0.75, 1.05, 1.3].map((y) => (
+            <mesh key={y} geometry={g.sphere} material={m.sun} position={[0, y, 0]} scale={0.022 - y * 0.008} />
+          ))}
+          <object3D ref={tipRef} position={[0, 1.43, 0]} />
         </group>
+      </group>
 
-        {/* 왼팔 */}
-        <group ref={armL} position={[6, 23, 0]} rotation={[-0.2, 0, -0.05]}>
-          <Vox size={[4.6, 10, 4.6]} pos={[0, -4.3, 0]} mat={m.bisque} />
-          <Vox size={[4.8, 0.5, 4.8]} pos={[0, -9.2, 0]} mat={m.gold} />
-          <Vox size={[3.8, 2.8, 3.8]} pos={[0, -11, 0]} mat={m.glaze} />
-        </group>
+      {/* 왼팔 */}
+      <group ref={armL} position={[0.25, -0.1, 0]} rotation={[-0.2, 0, -0.1]}>
+        <mesh geometry={g.capsule} material={m.coat} position={[0, -0.12, 0]} scale={[0.075, 0.09, 0.075]} />
+        <mesh geometry={g.sphere} material={m.skin} position={[0, -0.26, 0]} scale={0.08} />
       </group>
     </group>
   )

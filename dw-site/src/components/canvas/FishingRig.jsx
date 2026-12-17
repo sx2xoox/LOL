@@ -37,8 +37,9 @@ export function FishingRig() {
   )
   const mats = useMemo(
     () => ({
-      ivory: new THREE.MeshPhysicalMaterial({ color: '#F4EFE6', roughness: 0.25, clearcoat: 1 }),
-      gold: new THREE.MeshPhysicalMaterial({ color: '#C8B288', roughness: 0.2, metalness: 0.85 }),
+      red: new THREE.MeshPhysicalMaterial({ color: '#FF5A4E', roughness: 0.3, clearcoat: 1 }),
+      white: new THREE.MeshPhysicalMaterial({ color: '#FFF7EA', roughness: 0.3, clearcoat: 1 }),
+      stick: new THREE.MeshPhysicalMaterial({ color: '#FFC857', roughness: 0.4 }),
     }),
     [],
   )
@@ -85,7 +86,7 @@ export function FishingRig() {
     }
 
     rig.bobber.copy(b)
-    const s = 0.045 * clamp(0.75 + rig.scale * 0.3, 0.6, 1.1)
+    const s = 0.055 * clamp(0.75 + rig.scale * 0.3, 0.6, 1.1)
     bobber.current.scale.setScalar(s)
 
     // 낚싯줄: 낚싯대 끝 → 찌, 가운데가 처지는 2차 베지어
@@ -100,16 +101,16 @@ export function FishingRig() {
         ref={line}
         start={[0, 0, 0]}
         end={[0, -0.5, 0]}
-        color="#F4EFE6"
-        lineWidth={0.8}
+        color="#FFF7EA"
+        lineWidth={1}
         transparent
-        opacity={0.5}
+        opacity={0.7}
         segments={24}
       />
       <group ref={bobber}>
-        <mesh geometry={geo.top} material={mats.ivory} />
-        <mesh geometry={geo.bottom} material={mats.gold} />
-        <mesh geometry={geo.stick} material={mats.gold} position={[0, 1.4, 0]} />
+        <mesh geometry={geo.top} material={mats.red} />
+        <mesh geometry={geo.bottom} material={mats.white} />
+        <mesh geometry={geo.stick} material={mats.stick} position={[0, 1.4, 0]} />
       </group>
     </>
   )

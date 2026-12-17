@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { contourVertex, contourFragment } from '../../shaders/contour'
+import { oceanVertex, oceanFragment } from '../../shaders/ocean'
 import { fx, MAX_RIPPLES } from '../../lib/fx'
 import { damp } from '../../lib/math'
 import { hexVec3 } from '../../lib/three-utils'
@@ -20,16 +20,18 @@ export function Background() {
       uDepth: { value: 0 },
       uCharge: { value: 0 },
       uRipples: { value: fx.ripples }, // 같은 Float32Array 를 매 프레임 업로드
-      uBg: { value: hexVec3('#0D0F12') },
-      uIvory: { value: hexVec3('#F4EFE6') },
-      uGold: { value: hexVec3('#C8B288') },
+      uDeep: { value: hexVec3('#0B253A') },
+      uSea: { value: hexVec3('#1A5E7A') },
+      uAqua: { value: hexVec3('#6FE3DA') },
+      uCream: { value: hexVec3('#FFF7EA') },
+      uSun: { value: hexVec3('#FFC857') },
     }),
     [],
   )
 
-  // 모바일은 fbm 옥타브를 줄여 fragment 비용 절반
+  // 모바일은 커스틱·윤슬 레이어를 1겹만 (fragment 비용 약 절반)
   const defines = useMemo(
-    () => ({ MAX_RIPPLES, OCTAVES: fx.isMobile ? 2 : 4 }),
+    () => ({ MAX_RIPPLES, LAYERS: fx.isMobile ? 1 : 2 }),
     [],
   )
 
@@ -62,8 +64,8 @@ export function Background() {
         ref={mat}
         uniforms={uniforms}
         defines={defines}
-        vertexShader={contourVertex}
-        fragmentShader={contourFragment}
+        vertexShader={oceanVertex}
+        fragmentShader={oceanFragment}
         depthTest={false}
         depthWrite={false}
       />

@@ -5,9 +5,9 @@ import { SplitChars } from '../dom/SplitChars'
 import { CopyButton } from '../dom/CopyButton'
 
 const FACTS = [
-  ['Édition', SERVER.version],
-  ['Ouvert', SERVER.uptime],
-  ['Région', 'Korea'],
+  ['Edition', SERVER.version],
+  ['Open', SERVER.uptime],
+  ['Region', 'Korea'],
 ]
 
 export function Join() {
@@ -21,41 +21,44 @@ export function Join() {
       data-chapter="3"
       className="relative flex h-[100svh] flex-col justify-center overflow-hidden px-6 md:px-[8vw]"
     >
-      <div className="max-w-3xl -translate-y-[8svh] md:translate-y-0">
-        <p data-reveal="fade" className="label mb-6">04 — Join Server</p>
-        <h2 className="font-serif text-[clamp(4rem,12vw,11rem)] font-light italic leading-[0.88] tracking-[-0.02em]">
-          <SplitChars text="Descendez." />
+      <div className="max-w-3xl -translate-y-[6svh] md:translate-y-0">
+        <p data-reveal="fade" className="label mb-5">04 — Join Server</p>
+        <h2 className="relative font-display text-[clamp(3rem,8.5vw,8rem)] font-black uppercase leading-[0.88]">
+          <SplitChars text="Come fish" />
+          <br />
+          <SplitChars text="with us." />
+          <span data-reveal="fade" className="absolute -bottom-[0.6em] left-[42%] block -rotate-6 font-hand text-[clamp(1.5rem,2.8vw,2.4rem)] font-bold normal-case leading-none tracking-normal text-sun md:left-[55%]">
+            see you on the water ~
+          </span>
         </h2>
-        <p data-reveal="fade" className="mt-5 max-w-sm text-[12px] font-light leading-relaxed tracking-[0.06em] text-ivory/60 md:text-[13px]">
-          주소를 복사해 멀티플레이 서버에 추가하세요. 첫 찌는 우리가 드립니다.
+        <p data-reveal="fade" className="mt-12 max-w-sm text-[14px] leading-relaxed text-cream/80 md:text-[15px]">
+          주소를 복사해서 멀티플레이 서버에 추가하세요. 첫 낚싯대는 저희가 드려요.
         </p>
 
-        <span data-reveal="line" className="mb-8 mt-10 block h-px w-full max-w-xl bg-ivory/15" />
-
-        <div data-reveal="fade">
+        <div data-reveal="fade" className="mt-8">
           <CopyButton variant="hero" />
         </div>
 
-        <dl data-reveal="fade" className="mt-12 flex flex-wrap gap-x-10 gap-y-4">
+        <dl data-reveal="fade" className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
           {FACTS.map(([k, v]) => (
             <div key={k}>
-              <dt className="label text-ivory/40">{k}</dt>
-              <dd className="mt-1 font-serif text-lg italic text-ivory/90">{v}</dd>
+              <dt className="label text-cream/55">{k}</dt>
+              <dd className="mt-1 font-display text-lg font-bold">{v}</dd>
             </div>
           ))}
           <div>
-            <dt className="label text-ivory/40">Société</dt>
+            <dt className="label text-cream/55">Community</dt>
             <dd className="mt-1">
-              <a href={SERVER.discord} className="font-serif text-lg italic text-ivory/90 underline decoration-champagne/50 underline-offset-4 transition-colors hover:text-champagne">
-                Discord
+              <a href={SERVER.discord} className="font-display text-lg font-bold underline decoration-sun decoration-2 underline-offset-4 transition-colors hover:text-sun">
+                Discord ↗
               </a>
             </dd>
           </div>
         </dl>
       </div>
 
-      <p data-reveal="fade" className="label absolute bottom-20 left-6 right-6 text-[9px] text-ivory/30 md:bottom-24 md:left-[8vw]">
-        © MMXXVI {SERVER.tag} — Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+      <p data-reveal="fade" className="absolute bottom-20 left-6 right-6 text-[11px] text-cream/45 md:bottom-24 md:left-[8vw]">
+        © 2026 {SERVER.tag} — Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
       </p>
     </section>
   )

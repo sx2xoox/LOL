@@ -6,7 +6,7 @@ import { useStore } from '../../lib/store'
 const R = 17
 const C = 2 * Math.PI * R
 
-// 데스크톱: 점 + 늦게 따라오는 링 커서. 길게 누르면 링이 골드 게이지로 차오름.
+// 데스크톱: 점 + 늦게 따라오는 링 커서. 길게 누르면 링이 햇살색 게이지로 차오름.
 // 터치 기기: 평소엔 숨기고, 힘을 모으는 동안만 손가락 위치에 게이지 표시.
 export function Cursor() {
   const dot = useRef()
@@ -56,24 +56,25 @@ export function Cursor() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60]">
-      <div ref={dot} className="absolute left-0 top-0 h-1.5 w-1.5 rounded-full bg-ivory opacity-0 mix-blend-difference" />
+      <div ref={dot} className="absolute left-0 top-0 h-2 w-2 rounded-full bg-sun opacity-0" />
       <div ref={ring} className="absolute left-0 top-0 h-10 w-10 opacity-0 transition-opacity duration-300">
         <svg viewBox="0 0 40 40" className="h-full w-full overflow-visible">
-          <circle cx="20" cy="20" r={R} fill="none" stroke="rgba(244,239,230,0.28)" strokeWidth="0.6" />
+          <circle cx="20" cy="20" r={R} fill="none" stroke="rgba(255,247,234,0.5)" strokeWidth="1" />
           <circle
             ref={arc}
             cx="20"
             cy="20"
             r={R}
             fill="none"
-            stroke="#C8B288"
-            strokeWidth="1.2"
+            stroke="#FFC857"
+            strokeWidth="2.2"
+            strokeLinecap="round"
             strokeDasharray={C}
             strokeDashoffset={C}
             transform="rotate(-90 20 20)"
           />
         </svg>
-        <span ref={label} className="label absolute left-full top-1/2 ml-2 -translate-y-1/2 text-champagne" />
+        <span ref={label} className="absolute left-full top-1/2 ml-2 -translate-y-1/2 font-display text-sm font-black text-sun" />
       </div>
     </div>
   )

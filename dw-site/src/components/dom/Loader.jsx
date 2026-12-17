@@ -54,12 +54,12 @@ export function Loader() {
   if (gone) return null
 
   return (
-    <div ref={root} className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-abyss">
-      <span className="font-serif text-3xl italic text-ivory md:text-4xl">{SERVER.tag}</span>
-      <span className="label mt-6 flex items-baseline gap-3">
-        <span>{SERVER.maison}</span>
-        <span className="h-px w-8 self-center bg-champagne/60" />
-        <span ref={num} className="tabular-nums text-champagne">00</span>
+    <div ref={root} className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-sea to-deep">
+      <span className="font-display text-4xl font-black text-cream md:text-5xl">{SERVER.tag}</span>
+      <span className="-rotate-3 font-hand text-3xl font-bold text-sun">{SERVER.tagline}</span>
+      <span className="mt-6 flex items-center gap-3 font-display text-sm font-bold text-cream/80">
+        <span className="h-0.5 w-10 rounded-full bg-sun/70" />
+        <span ref={num} className="tabular-nums">00</span>%
       </span>
     </div>
   )

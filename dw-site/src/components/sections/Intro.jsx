@@ -15,23 +15,30 @@ export function Intro() {
       data-chapter="0"
       className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden px-6"
     >
-      <p data-reveal="fade" className="label mb-6 text-center md:mb-8">
-        Minecraft Fishing Server <span className="mx-2 text-champagne">·</span> {SERVER.tag}
+      <p data-reveal="fade" className="label mb-5 text-center md:mb-7">
+        {SERVER.tag} <span className="mx-2 text-sun">●</span> Minecraft Fishing Server
       </p>
 
-      <h1 className="text-center font-serif text-[clamp(5.2rem,17vw,15.5rem)] font-light italic leading-[0.86] tracking-[-0.025em] text-ivory">
-        <SplitChars text={SERVER.title} />
+      <h1 className="relative text-center font-display text-[clamp(3.2rem,11vw,10.5rem)] font-black uppercase leading-[0.86] text-cream">
+        <SplitChars text={SERVER.headline[0]} />
+        <br />
+        <SplitChars text={SERVER.headline[1]} />
+        {/* 손글씨 포인트 */}
+        <span
+          data-reveal="fade"
+          className="absolute -bottom-[0.55em] right-[2%] block -rotate-6 font-hand text-[clamp(1.6rem,3.2vw,2.8rem)] font-bold normal-case leading-none tracking-normal text-sun"
+        >
+          {SERVER.handnote}
+        </span>
       </h1>
-
-      <span data-reveal="line" className="mt-8 block h-px w-16 bg-champagne/70 md:mt-10" />
 
       <p
         data-reveal="fade"
-        className="mt-6 max-w-[19rem] text-center text-[12px] font-light leading-relaxed tracking-[0.08em] text-ivory/60 md:absolute md:bottom-28 md:left-10 md:mt-0 md:text-left md:text-[13px]"
+        className="mt-16 max-w-[20rem] text-center text-[14px] leading-relaxed text-cream/80 md:absolute md:bottom-28 md:left-10 md:mt-0 md:text-left md:text-[15px]"
       >
-        수면 아래, 아직 아무도 이름 붙이지 못한 것들.
+        햇살 부서지는 바다 위로, 오늘은 뭐가 잡힐까요?
         <br />
-        <span className="text-ivory/40">Eaux profondes — depuis MMXXVI</span>
+        <span className="text-cream/55">마인크래프트 바다 낚시 서버 {SERVER.tag}</span>
       </p>
 
       {/* 히어로 CTA: 낚시 체험으로 바로 */}
@@ -39,12 +46,16 @@ export function Intro() {
         type="button"
         data-reveal="fade"
         onClick={() => nav.goTo(1)}
-        className="group absolute bottom-20 left-6 flex items-center gap-4 md:bottom-28 md:left-auto md:right-10 md:flex-row-reverse"
+        className="group absolute bottom-20 right-6 flex items-center gap-3 md:bottom-28 md:right-10"
       >
-        <span className="relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-ivory/20 transition-colors duration-500 group-hover:border-champagne">
-          <span className="h-1 w-1 rounded-full bg-champagne transition-transform duration-500 group-hover:scale-[3]" />
+        <span className="hidden font-display text-sm font-bold uppercase tracking-[0.06em] text-cream transition-colors group-hover:text-sun md:inline">
+          Cast a line
         </span>
-        <span className="label transition-colors duration-500 group-hover:text-champagne">Cast a line</span>
+        <span aria-label="Cast a line" className="flex h-11 w-11 animate-bob items-center justify-center rounded-full bg-sun text-deep transition-transform duration-500 ease-pop group-hover:scale-110 md:h-12 md:w-12">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </span>
       </button>
     </section>
   )

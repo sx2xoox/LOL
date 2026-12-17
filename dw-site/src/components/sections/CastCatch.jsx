@@ -9,14 +9,14 @@ import { SplitChars } from '../dom/SplitChars'
 
 // 상태별 안내 문구
 const STATUS = {
-  idle: ['Press & hold', '수면 아무 곳이나 길게 눌러 힘을 모으세요'],
-  charging: ['Hold…', '더 오래 누를수록 깊이, 희귀한 것에 닿습니다'],
-  casting: ['Le fil se déroule', '찌가 날아갑니다'],
-  waiting: ['Patience', '수면을 지켜보세요. 아직 누르지 마세요'],
-  bite: ['Ferrez — maintenant !', '지금 클릭!'],
-  caught: ['Prise', '도감에 기록되었습니다'],
-  missed: ["Il s'est échappé", '놓쳤어요. 다시 던져 보세요'],
-  early: ['Trop tôt', '너무 빨랐어요. 입질을 기다리세요'],
+  idle: ['Press & hold', '바다 아무 곳이나 길게 눌러 힘을 모아요'],
+  charging: ['Power up…', '오래 누를수록 멀리, 희귀한 녀석에게 닿아요'],
+  casting: ['Splash!', '찌가 날아가는 중'],
+  waiting: ['Wait for it…', '찌를 지켜보세요. 아직 누르면 안 돼요'],
+  bite: ['NOW — CLICK!', '찌가 꿈틀! 지금 클릭!'],
+  caught: ['Got one!', '도감에 기록됐어요'],
+  missed: ['It got away', '놓쳤어요… 다시 던져 볼까요?'],
+  early: ['Too early!', '너무 빨랐어요. 입질을 기다려요'],
 }
 
 // 힘(power)에 따라 등장 가능한 어종 중 가중치 랜덤
@@ -203,47 +203,55 @@ export function CastCatch() {
           phase === 'caught' ? 'max-md:opacity-0' : ''
         }`}
       >
-        <p data-reveal="fade" className="label mb-4 md:mb-6">02 — Cast &amp; Catch</p>
-        <h2 className="font-serif text-[clamp(2.8rem,6.4vw,6rem)] font-light italic leading-[0.92] tracking-[-0.02em]">
-          <SplitChars text="Lancer," />
+        <p data-reveal="fade" className="label mb-4 md:mb-5">02 — Cast &amp; Catch</p>
+        <h2 className="relative font-display text-[clamp(2.6rem,6vw,5.6rem)] font-black uppercase leading-[0.88]">
+          <SplitChars text="Hold." />{' '}
+          <SplitChars text="Cast." />
           <br />
-          <SplitChars text="attendre, ferrer." />
+          <SplitChars text="Catch!" />
+          <span data-reveal="fade" className="absolute -bottom-[0.7em] left-[38%] block -rotate-6 font-hand text-[clamp(1.4rem,2.4vw,2.1rem)] font-bold normal-case leading-none tracking-normal text-sun">
+            찌가 꿈틀하면 바로!
+          </span>
         </h2>
-        <ol data-reveal="fade" className="mt-5 hidden space-y-1.5 text-[12px] font-light tracking-[0.05em] text-ivory/55 md:mt-8 md:block">
-          <li><span className="mr-3 font-serif italic text-champagne">I.</span>길게 눌러 힘을 모으고</li>
-          <li><span className="mr-3 font-serif italic text-champagne">II.</span>손을 떼 찌를 던진 뒤</li>
-          <li><span className="mr-3 font-serif italic text-champagne">III.</span>수면이 떨리는 순간 — 클릭</li>
+        <ol data-reveal="fade" className="mt-12 hidden space-y-2.5 text-[14px] text-cream/85 md:block">
+          {['길게 눌러 힘을 모으고', '손을 떼서 찌를 던진 다음', '찌가 꿈틀하는 순간 — 클릭!'].map((t, i) => (
+            <li key={t} className="flex items-center gap-3">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cream/15 font-display text-[11px] font-bold text-sun">
+                {i + 1}
+              </span>
+              {t}
+            </li>
+          ))}
         </ol>
       </div>
 
-      {/* 상태 라인 (래퍼: 숨김 처리 / 내부: 리빌 애니메이션) */}
+      {/* 상태 표시 (래퍼: 숨김 처리 / 내부: 리빌 애니메이션) */}
       <div
         aria-live="polite"
-        className={`pointer-events-none absolute bottom-20 left-6 right-6 transition-opacity duration-500 md:bottom-24 md:left-auto md:right-[8vw] md:w-72 md:text-right ${
+        className={`pointer-events-none absolute bottom-20 left-6 right-6 transition-opacity duration-500 md:bottom-24 md:left-auto md:right-[8vw] md:w-80 md:text-right ${
           phase === 'bite' ? 'animate-bite' : ''
         } ${phase === 'caught' ? 'opacity-0' : ''}`}
       >
         <div data-reveal="fade">
-          <span data-reveal="line" className="mb-3 block h-px w-full bg-ivory/15" />
-          <p key={phase} className="animate-[specIn_0.6s_cubic-bezier(0.16,1,0.3,1)]">
-            <span className={`block font-serif text-2xl italic ${phase === 'bite' ? 'text-champagne' : 'text-ivory'}`}>
+          <p key={phase} className="animate-[specIn_0.5s_cubic-bezier(0.34,1.56,0.64,1)]">
+            <span className={`block font-display text-3xl font-black uppercase ${phase === 'bite' ? 'text-sun' : 'text-cream'}`}>
               {title}
             </span>
-            <span className="label mt-1 block normal-case tracking-[0.1em]">{hint}</span>
+            <span className="mt-1 block text-[13px] text-cream/75">{hint}</span>
           </p>
         </div>
       </div>
 
-      {/* 입질 마커: 찌 위치에 맥동하는 링 */}
+      {/* 입질 마커: 찌 위치에 퍼지는 링 */}
       {phase === 'bite' && (
         <div
           className="pointer-events-none absolute"
           style={{ left: `${fx.castUv.x * 100}%`, top: `${(1 - fx.castUv.y) * 100}%` }}
         >
           <span className="absolute h-16 w-16 -translate-x-1/2 -translate-y-1/2">
-            <span className="block h-full w-full animate-ping rounded-full border border-champagne/70" />
+            <span className="block h-full w-full animate-ping rounded-full border-2 border-sun" />
           </span>
-          <span className="label absolute left-6 top-4 whitespace-nowrap text-champagne">Ferrez !</span>
+          <span className="absolute left-7 top-3 -rotate-6 whitespace-nowrap font-hand text-3xl font-bold text-sun">Now!</span>
         </div>
       )}
 
@@ -258,53 +266,50 @@ function CatchCard({ sp, onRelease }) {
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.from('[data-card]', {
-        autoAlpha: 0,
-        y: 22,
-        duration: 1,
-        ease: 'expo.out',
-        stagger: 0.06,
-        delay: 0.55,
-      })
-      gsap.from('[data-card-line]', { scaleX: 0, transformOrigin: 'left', duration: 1.2, ease: 'expo.inOut', delay: 0.4 })
+      gsap.from(root.current, { autoAlpha: 0, y: 30, scale: 0.96, duration: 0.9, ease: 'back.out(1.6)', delay: 0.5 })
+      gsap.from('[data-card]', { autoAlpha: 0, y: 14, duration: 0.7, ease: 'power3.out', stagger: 0.05, delay: 0.65 })
     }, root)
     return () => ctx.revert()
   }, [sp])
 
   return (
-    <div
-      ref={root}
-      className="absolute bottom-36 left-6 right-6 z-10 bg-[radial-gradient(ellipse_at_center,rgba(13,15,18,0.92)_0%,rgba(13,15,18,0.6)_55%,transparent_75%)] py-6 md:bottom-auto md:left-auto md:right-[8vw] md:top-1/2 md:w-80 md:-translate-y-1/2"
-    >
-      <p data-card className="label flex items-center gap-3 text-champagne">
-        {sp.no} <span className="h-px w-6 bg-champagne/60" /> {sp.rarity}
+    <div className="absolute bottom-28 left-5 right-5 z-10 md:bottom-auto md:left-auto md:right-[8vw] md:top-1/2 md:w-80 md:-translate-y-1/2">
+    <div ref={root} className="glass p-6 md:p-7">
+      <p data-card className="flex items-center gap-2">
+        <span className="-rotate-3 font-hand text-2xl font-bold text-sun">Got one!</span>
+        <span className="label ml-auto text-cream/60">{sp.no}</span>
+        <span className="pill border-sun/70 text-sun">{sp.rarity}</span>
       </p>
-      <p data-card className="mt-3 font-serif text-4xl italic leading-none md:text-5xl">{sp.name}</p>
-      <p data-card className="mt-2 font-serif text-sm italic text-ivory/50">
-        {sp.ko} · {sp.latin}
+      <p data-card className="mt-2 font-display text-3xl font-black leading-none md:text-4xl">{sp.name}</p>
+      <p data-card className="mt-2 text-[13px] text-cream/70">
+        {sp.ko} · <i>{sp.latin}</i>
       </p>
-      <span data-card-line className="mt-5 block h-px w-full bg-ivory/15" />
-      <dl data-card className="mt-4 grid grid-cols-3 gap-4">
+      <dl data-card className="mt-5 grid grid-cols-3 gap-3">
         {[
           ['Depth', sp.depth],
           ['Length', sp.length],
           ['Weight', sp.weight],
         ].map(([k, v]) => (
-          <div key={k}>
-            <dt className="label text-[9px] text-ivory/40">{k}</dt>
-            <dd className="mt-1 text-[12px] font-light text-ivory/90">{v}</dd>
+          <div key={k} className="rounded-2xl bg-cream/[0.08] px-3 py-2">
+            <dt className="label text-[9px] text-cream/55">{k}</dt>
+            <dd className="mt-0.5 whitespace-nowrap font-display text-[13px] font-bold">{v}</dd>
           </div>
         ))}
       </dl>
-      <p data-card className="mt-4 text-[12px] font-light leading-relaxed text-ivory/60">{sp.note}</p>
-      <div data-card className="mt-6 flex gap-6">
-        <button type="button" onClick={onRelease} className="label text-ivory underline decoration-champagne/60 underline-offset-[6px] transition-colors hover:text-champagne">
-          Relâcher · 다시 던지기
+      <p data-card className="mt-4 text-[13px] leading-relaxed text-cream/80">{sp.note}</p>
+      <div data-card className="mt-5 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onRelease}
+          className="rounded-full bg-sun px-4 py-2 font-display text-[13px] font-bold text-deep transition-transform duration-300 ease-pop hover:scale-105"
+        >
+          놓아주고 다시 던지기
         </button>
-        <button type="button" onClick={() => nav.goTo(2)} className="label transition-colors hover:text-champagne">
-          Bestiaire →
+        <button type="button" onClick={() => nav.goTo(2)} className="font-display text-[13px] font-bold text-cream/85 transition-colors hover:text-sun">
+          도감 보기 →
         </button>
       </div>
+    </div>
     </div>
   )
 }

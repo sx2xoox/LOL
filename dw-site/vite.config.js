@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  base: './', // 하위 경로(GitHub Pages 등)에 올려도 동작하도록 상대 경로
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1600,

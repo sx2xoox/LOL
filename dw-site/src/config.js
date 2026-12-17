@@ -13,9 +13,10 @@ export const SERVER = {
 }
 
 // 3D 에셋 경로 (public/ 폴더 기준). 파일이 없으면 자동으로 임시 도형이 뜹니다.
+const BASE = import.meta.env.BASE_URL
 export const ASSETS = {
-  fisherman: '/fisherman.glb',
-  rareFish: '/rare_fish.glb',
+  fisherman: `${BASE}fisherman.glb`,
+  rareFish: `${BASE}rare_fish.glb`,
   // fisherman.glb 를 키 1.9 로 맞춘 뒤, 낚싯줄이 시작될 낚싯대 끝 위치 (모델 로컬 좌표).
   // 내 모델의 낚싯대 끝에 맞게 조정하세요. (x: 캐릭터 오른손 방향이 -x)
   fishermanRodTip: [-0.75, 1.05, 0.55],

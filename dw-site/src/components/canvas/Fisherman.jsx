@@ -116,20 +116,16 @@ function GLBFisherman({ tipRef }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Fallback: 마인크래프트 비율(1px = 1/16 블록)의 복셀 어부
-//  모서리를 살짝 굴린 큐브 + PBR 재질이라 림라이트를 받으면 오브제처럼 보입니다.
+//  Fallback: "도자기 오브제" 복셀 어부
+//  마인크래프트 비율(1px = 1/16 블록)은 지키되, 피부색 대신 유약 바른 아이보리 도자기 +
+//  무광 비스크 + 잉크 블랙 + 샴페인 골드로만 칠해 향수 매장의 조각상처럼 보이게 합니다.
 // ─────────────────────────────────────────────────────────────
 const PALETTE = {
-  skin: { color: '#b48f6e', roughness: 0.7 },
-  coat: { color: '#1b2029', roughness: 0.55, clearcoat: 0.35, sheen: 0.8 },
-  coatLight: { color: '#262d38', roughness: 0.6, sheen: 0.6 },
-  pants: { color: '#2b3038', roughness: 0.75, sheen: 0.5 },
-  boot: { color: '#121418', roughness: 0.4, clearcoat: 0.6 },
-  scarf: { color: '#E9E1D2', roughness: 0.85, sheen: 1 },
-  hat: { color: '#C8B288', roughness: 0.45, metalness: 0.25 },
-  gold: { color: '#C8B288', roughness: 0.25, metalness: 0.9 },
-  rod: { color: '#15181c', roughness: 0.3, clearcoat: 1 },
-  eye: { color: '#0D0F12', roughness: 0.2 },
+  glaze: { color: '#EEE8DC', roughness: 0.22, clearcoat: 1 }, // 유약 도자기 (얼굴·손·몸)
+  bisque: { color: '#D9D0BF', roughness: 0.78, sheen: 0.6 }, // 무광 비스크 (비옷·수염)
+  ink: { color: '#15181D', roughness: 0.32, clearcoat: 0.8 }, // 장화·바지·낚싯대
+  inkMatte: { color: '#1E2228', roughness: 0.7, sheen: 0.4 },
+  gold: { color: '#C8B288', roughness: 0.22, metalness: 1 },
 }
 
 function useMaterials() {
@@ -139,12 +135,12 @@ function useMaterials() {
       out[k] = new THREE.MeshPhysicalMaterial({
         color: p.color,
         roughness: p.roughness,
-        metalness: p.metalness ?? 0.02,
+        metalness: p.metalness ?? 0,
         clearcoat: p.clearcoat ?? 0,
-        clearcoatRoughness: 0.45,
+        clearcoatRoughness: 0.18,
         sheen: p.sheen ?? 0,
-        sheenRoughness: 0.6,
-        sheenColor: new THREE.Color('#C8B288'),
+        sheenRoughness: 0.5,
+        sheenColor: new THREE.Color('#F4EFE6'),
       })
     }
     return out
@@ -155,7 +151,7 @@ function Vox({ size, pos, mat, rot }) {
   return (
     <RoundedBox
       args={size}
-      radius={Math.min(0.45, Math.min(...size) * 0.2)}
+      radius={Math.min(0.45, Math.min(...size) * 0.22)}
       smoothness={fx.isMobile ? 2 : 3}
       position={pos}
       rotation={rot}
@@ -208,59 +204,83 @@ function VoxelFisherman({ tipRef }) {
 
   // px 단위로 조립 → 1/16 × 0.95 스케일 (키 ≈ 1.9), 원점은 몸 중심
   return (
-    <group scale={0.0594} position={[0, 0, 0]}>
+    <group scale={0.0594}>
       <group position={[0, -16, 0]}>
-        {/* 다리 + 장화 */}
-        <Vox size={[4, 10, 4]} pos={[-2, 7.5, 0]} mat={m.pants} />
-        <Vox size={[4, 10, 4]} pos={[2, 7.5, 0]} mat={m.pants} />
-        <Vox size={[4.3, 2.6, 4.5]} pos={[-2, 1.3, 0.1]} mat={m.boot} />
-        <Vox size={[4.3, 2.6, 4.5]} pos={[2, 1.3, 0.1]} mat={m.boot} />
+        {/* 다리 + 장화 (골드 밑창 라인) */}
+        <Vox size={[4, 10, 4]} pos={[-2, 7.5, 0]} mat={m.inkMatte} />
+        <Vox size={[4, 10, 4]} pos={[2, 7.5, 0]} mat={m.inkMatte} />
+        <Vox size={[4.4, 4.2, 4.6]} pos={[-2, 2.1, 0.15]} mat={m.ink} />
+        <Vox size={[4.4, 4.2, 4.6]} pos={[2, 2.1, 0.15]} mat={m.ink} />
+        <Vox size={[4.5, 0.4, 4.7]} pos={[-2, 4.3, 0.15]} mat={m.gold} />
+        <Vox size={[4.5, 0.4, 4.7]} pos={[2, 4.3, 0.15]} mat={m.gold} />
 
-        {/* 몸통 (방수 코트) */}
-        <Vox size={[8, 12, 4.2]} pos={[0, 18, 0]} mat={m.coat} />
-        <Vox size={[8.5, 3, 4.7]} pos={[0, 13.4, 0]} mat={m.coatLight} />
-        <Vox size={[8.4, 1, 4.5]} pos={[0, 15.6, 0]} mat={m.boot} />
-        <Vox size={[1.6, 1.3, 0.5]} pos={[0, 15.6, 2.35]} mat={m.gold} />
-        <Vox size={[8.7, 2.2, 4.9]} pos={[0, 23, 0]} mat={m.scarf} />
+        {/* 몸통: 도자기 몸 + 비스크 비옷 레이어 */}
+        <Vox size={[8, 12, 4]} pos={[0, 18, 0]} mat={m.glaze} />
+        <Vox size={[8.8, 11, 4.8]} pos={[0, 17.6, 0]} mat={m.bisque} />
+        {/* 비옷 앞여밈 + 금단추 */}
+        <Vox size={[0.5, 10.5, 0.3]} pos={[0, 17.6, 2.5]} mat={m.ink} />
+        {[20.5, 17.5, 14.5].map((y) => (
+          <Vox key={y} size={[0.9, 0.9, 0.5]} pos={[0.9, y, 2.6]} mat={m.gold} />
+        ))}
+        {/* 세운 깃 */}
+        <Vox size={[9.4, 2.6, 5.4]} pos={[0, 23.4, -0.1]} mat={m.bisque} />
+        {/* 등에 멘 어망 바구니 + 골드 스트랩 */}
+        <Vox size={[5.5, 5.5, 2.6]} pos={[0, 17.5, -3.7]} mat={m.ink} />
+        <Vox size={[5.7, 0.5, 2.8]} pos={[0, 19.2, -3.7]} mat={m.gold} />
+        <Vox size={[0.6, 9, 0.4]} pos={[-2.6, 20, 2.55]} rot={[0, 0, -0.5]} mat={m.gold} />
 
-        {/* 머리 + 버킷햇 */}
+        {/* 머리 */}
         <group ref={head} position={[0, 24, 0]}>
-          <Vox size={[8, 8, 8]} pos={[0, 4, 0]} mat={m.skin} />
-          <Vox size={[1.4, 1.2, 0.4]} pos={[-1.8, 4.3, 4.05]} mat={m.eye} />
-          <Vox size={[1.4, 1.2, 0.4]} pos={[1.8, 4.3, 4.05]} mat={m.eye} />
-          <Vox size={[11, 0.9, 11]} pos={[0, 8.3, 0]} mat={m.hat} />
-          <Vox size={[8.6, 0.9, 8.6]} pos={[0, 9.1, 0]} mat={m.boot} />
-          <Vox size={[8.4, 3, 8.4]} pos={[0, 10.6, 0]} mat={m.hat} />
+          <Vox size={[8, 8, 8]} pos={[0, 4, 0]} mat={m.glaze} />
+          {/* 눈: 가늘게 새긴 잉크 슬릿 */}
+          <Vox size={[1.8, 0.6, 0.3]} pos={[-1.9, 4.8, 4.05]} mat={m.ink} />
+          <Vox size={[1.8, 0.6, 0.3]} pos={[1.9, 4.8, 4.05]} mat={m.ink} />
+          {/* 코 */}
+          <Vox size={[1.3, 1.8, 1.1]} pos={[0, 3.9, 4.4]} mat={m.glaze} />
+          {/* 수염 + 콧수염 (비스크) */}
+          <Vox size={[8.3, 3, 1.4]} pos={[0, 1.3, 3.6]} mat={m.bisque} />
+          <Vox size={[4.6, 1, 1.2]} pos={[0, 2.9, 4.45]} mat={m.bisque} />
+          <Vox size={[1.2, 3.5, 7]} pos={[-3.75, 2.6, 0.4]} mat={m.bisque} />
+          <Vox size={[1.2, 3.5, 7]} pos={[3.75, 2.6, 0.4]} mat={m.bisque} />
+
+          {/* 사우웨스터 모자: 뒤가 긴 챙 + 골드 밴드 */}
+          <group rotation={[-0.08, 0, 0]}>
+            <Vox size={[11, 0.7, 12]} pos={[0, 8.3, -0.6]} mat={m.ink} />
+            <Vox size={[8.8, 3.2, 8.8]} pos={[0, 10.2, 0]} mat={m.ink} />
+            <Vox size={[9, 0.6, 9]} pos={[0, 9.1, 0]} mat={m.gold} />
+            <Vox size={[6.5, 1, 6.5]} pos={[0, 12, 0]} mat={m.ink} />
+          </group>
         </group>
 
         {/* 오른팔 + 낚싯대 (캐릭터 기준 오른쪽 = -x) */}
         <group ref={armR} position={[-6, 23, 0]} rotation={[-0.9, 0, 0.08]}>
-          <Vox size={[4, 12, 4]} pos={[0, -5, 0]} mat={m.coat} />
-          <Vox size={[3.8, 2.6, 3.8]} pos={[0, -11.5, 0]} mat={m.skin} />
+          <Vox size={[4.6, 10, 4.6]} pos={[0, -4.3, 0]} mat={m.bisque} />
+          <Vox size={[4.8, 0.5, 4.8]} pos={[0, -9.2, 0]} mat={m.gold} />
+          <Vox size={[3.8, 2.8, 3.8]} pos={[0, -11, 0]} mat={m.glaze} />
           <group ref={rod} position={[0, -11.5, 0.4]} rotation={[1.35, 0, 0.35]}>
-            <mesh position={[0, 1, 0]} material={m.boot}>
-              <cylinderGeometry args={[0.6, 0.6, 7, 10]} />
+            <mesh position={[0, 1, 0]} material={m.ink}>
+              <cylinderGeometry args={[0.6, 0.6, 7, 12]} />
             </mesh>
             <mesh position={[1.1, 2.4, 0]} rotation={[0, 0, Math.PI / 2]} material={m.gold}>
-              <cylinderGeometry args={[1, 1, 1, 16]} />
+              <cylinderGeometry args={[1.1, 1.1, 1, 20]} />
             </mesh>
-            <mesh position={[0, 21, 0]} material={m.rod}>
+            <mesh position={[0, 21, 0]} material={m.ink}>
               <cylinderGeometry args={[0.12, 0.4, 34, 8]} />
             </mesh>
-            <mesh position={[0, 12, 0]} material={m.gold}>
-              <cylinderGeometry args={[0.45, 0.45, 0.8, 10]} />
-            </mesh>
-            <mesh position={[0, 25, 0]} material={m.gold}>
-              <cylinderGeometry args={[0.3, 0.3, 0.6, 10]} />
-            </mesh>
+            {[12, 19, 25, 31].map((y) => (
+              <mesh key={y} position={[0, y, 0]} material={m.gold}>
+                <cylinderGeometry args={[0.42 - y * 0.008, 0.42 - y * 0.008, 0.6, 10]} />
+              </mesh>
+            ))}
             <object3D ref={tipRef} position={[0, 38, 0]} />
           </group>
         </group>
 
         {/* 왼팔 */}
         <group ref={armL} position={[6, 23, 0]} rotation={[-0.2, 0, -0.05]}>
-          <Vox size={[4, 12, 4]} pos={[0, -5, 0]} mat={m.coat} />
-          <Vox size={[3.8, 2.6, 3.8]} pos={[0, -11.5, 0]} mat={m.skin} />
+          <Vox size={[4.6, 10, 4.6]} pos={[0, -4.3, 0]} mat={m.bisque} />
+          <Vox size={[4.8, 0.5, 4.8]} pos={[0, -9.2, 0]} mat={m.gold} />
+          <Vox size={[3.8, 2.8, 3.8]} pos={[0, -11, 0]} mat={m.glaze} />
         </group>
       </group>
     </group>

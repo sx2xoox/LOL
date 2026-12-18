@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    background: #06070a;
+    overscroll-behavior: none;
+  }
+  body {
+    color: #e9ebef;
+    font-family: 'Noto Sans KR', Archivo, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    touch-action: none;
+  }
+  ::selection {
+    background: #4fa8ff;
+    color: #06070a;
+  }
+  button {
+    border-radius: 0;
+  }
+  button:focus-visible {
+    outline: 1px solid #4fa8ff;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .wide {
+    font-family: Archivo, 'Noto Sans KR', sans-serif;
+    font-stretch: 125%;
+    font-variation-settings: 'wdth' 125;
+  }
+  .label {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em] text-mute;
+  }
+  .hair {
+    @apply border-line;
+    border-width: 0;
+  }
+  /* 한 줄씩 아래에서 올라오는 마스크 */
+  .mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.06em;
+  }
+  .mask > span {
+    display: block;
+  }
+}
+
+@keyframes drop {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}

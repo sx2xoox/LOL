@@ -154,9 +154,9 @@ export function Particles() {
       uniforms: {
         tPos: { value: null },
         tVel: { value: null },
-        uSize: { value: 15 },
+        uSize: { value: 18 },
         uPixelRatio: { value: 1 },
-        uOpacity: { value: 0.55 },
+        uOpacity: { value: 0.9 }, // 첫 로딩 집결용. MODEL 모드는 차체가 드러난 뒤 0
         uBlue: { value: new THREE.Color('#4FA8FF').convertSRGBToLinear() },
       },
       vertexShader: RENDER_VS,
@@ -168,16 +168,25 @@ export function Particles() {
     return { geometry: g, material: m }
   }, [count, colors])
 
-  // 실사 ↔ 파티클 모드: 크기·밝기 전환
+  // MODEL 모드: 파티클을 완전히 숨겨 도장 광택만 남긴다.
+  //  · 첫 로딩: 입자가 모여 실루엣을 만든 뒤, 차체가 드러나는 동안(Car 의 reveal: 2.1s 후 1.9s) 사라진다
+  //  · PARTICLE 모드: 차체가 디졸브되는 동안 입자가 커지며 나타난다
   useEffect(() => {
-    const apply = (mode, instant) => {
+    const u = material.uniforms
+    const apply = (mode, delay = 0) => {
       const p = mode === 'particle'
-      gsap.to(material.uniforms.uSize, { value: p ? 30 : 15, duration: instant ? 0 : 1.4, ease: 'power2.inOut', overwrite: true })
-      gsap.to(material.uniforms.uOpacity, { value: p ? 1 : 0.5, duration: instant ? 0 : 1.4, ease: 'power2.inOut', overwrite: true })
+      gsap.to(u.uSize, { value: p ? 30 : 18, duration: 1.4, delay, ease: 'power2.inOut', overwrite: true })
+      gsap.to(u.uOpacity, { value: p ? 1 : 0, duration: p ? 1.4 : 1.1, delay: p ? 0 : delay + 0.5, ease: 'power2.inOut', overwrite: true })
     }
-    apply(useStore.getState().mode, true)
-    return useStore.subscribe((s, p) => s.mode !== p.mode && apply(s.mode))
+    const unsub = [
+      useStore.subscribe((s, p) => s.ready && !p.ready && apply(s.mode, 2.6)),
+      useStore.subscribe((s, p) => s.mode !== p.mode && apply(s.mode)),
+    ]
+    if (useStore.getState().ready) apply(useStore.getState().mode)
+    return () => unsub.forEach((f) => f())
   }, [material])
+
+  const points = useRef()
 
   useEffect(() => () => {
     sim.gpu.dispose()
@@ -187,6 +196,10 @@ export function Particles() {
   }, [sim, geometry, material])
 
   useFrame((state, delta) => {
+    // 숨겨진 동안은 그리지도, 시뮬레이션하지도 않는다 (입자는 표면 목표점에 머문 채 대기)
+    const hidden = material.uniforms.uOpacity.value < 0.002 && useStore.getState().mode === 'model'
+    if (points.current) points.current.visible = !hidden
+    if (hidden) return
     const steps = Math.min(4, Math.max(1, Math.ceil(delta / (1 / 45))))
     const dt = Math.min(delta, 1 / 11) / steps
     const u = sim.velVar.material.uniforms
@@ -214,5 +227,5 @@ export function Particles() {
     material.uniforms.uPixelRatio.value = state.viewport.dpr * (state.size.height / 900)
   })
 
-  return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />
+  return <points ref={points} geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />
 }
